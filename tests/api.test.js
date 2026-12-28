@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { after, before, describe, it } from 'node:test';
+import { createDatabase } from '../src/db.js';
+import { parseExpenseText, parseHealthText } from '../src/parser.js';
+import { createApp } from '../src/server.js';
+
+describe('Voice & Natural Language Parsers', () => {
+  const refDate = '2026-12-28';
+
+  it('parses "I drank tea for 10 rs"', () => {
+    const res = parseExpenseText('I drank tea for 10 rs', refDate);
+    assert.equal(res.ok, true);
+    assert.equal(res.title, 'Tea');
+    assert.equal(res.amount, 10);
+    assert.equal(res.category, 'Food & Drinks');
+    assert.equal(res.expense_date, refDate);
+  });
+
+  it('parses "paid 45 rupees for auto yesterday" and word amounts', () => {
+    const autoRes = parseExpenseText('paid 45 rupees for auto yesterday', refDate);
+    assert.equal(autoRes.ok, true);
+    assert.equal(autoRes.title, 'Auto');
+    assert.equal(autoRes.amount, 45);
+    assert.equal(autoRes.category, 'Transport');
+    assert.equal(autoRes.expense_date, '2026-12-27');
+
+    const wordRes = parseExpenseText('spent two hundred fifty on groceries', refDate);
+    assert.equal(wordRes.ok, true);
+    assert.equal(wordRes.title, 'Groceries');
+    assert.equal(wordRes.amount, 250);
+    assert.equal(wordRes.category, 'Groceries');
+  });
+
+  it('parses "10/- rs" format cleanly', () => {
+    const res = parseExpenseText('coffee 15/- rs', refDate);
+    assert.equal(res.ok, true);
+    assert.equal(res.title, 'Coffee');
+    assert.equal(res.amount, 15);
+  });
+
+  it('parses "I eaten fish today" for health logs', () => {
+    const res = parseHealthText('I eaten fish today', refDate);
+    assert.equal(res.ok, true);
+    assert.equal(res.title, 'Fish');
+    assert.equal(res.category, 'Meal');
+    assert.equal(res.entry_date, refDate);
+  });
+
+  it('parses meal slots, hydration, and exercise health phrases', () => {
+    const lunch = parseHealthText('ate fish curry and rice for lunch yesterday', refDate);
+    assert.equal(lunch.ok, true);
+    assert.equal(lunch.category, 'Meal');
+    assert.equal(lunch.meal_type, 'Lunch');
+    assert.equal(lunch.entry_date, '2026-12-27');
+
+    const water = parseHealthText('drank 2 liters of water today', refDate);
+    assert.equal(water.category, 'Hydration');
+    assert.equal(water.quantity, '2 liters');
+
+    const walk = parseHealthText('walked 30 minutes today', refDate);
+    assert.equal(walk.category, 'Exercise');
+    assert.equal(walk.quantity, '30 minutes');
+  });
+});
+
+describe('Expenses & Health REST API', () => {
+  let db;
+  let server;
+  let baseUrl;
+
+  before(async () => {
+    db = createDatabase(':memory:');
+    const app = createApp(db);
+    await new Promise((resolve) => {
+      server = http.createServer(app);
+      server.listen(0, '127.0.0.1', () => {
+        const addr = server.address();
+        baseUrl = `http://127.0.0.1:${addr.port}`;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+  });
+
+  async function requestJson(path, options = {}) {
+    const res = await fetch(`${baseUrl}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    const data = await res.json();
+    return { status: res.status, data };
+  }
+
+  it('creates expense from voice transcript and aggregates day/week/month totals', async () => {
+    // Day 1: 2026-12-28 (Monday)
+    const create1 = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        text: 'I drank tea for 10 rs',
+        reference_date: '2026-12-28'
+      })
+    });
+    assert.equal(create1.status, 201);
+    assert.equal(create1.data.title, 'Tea');
+    assert.equal(create1.data.amount, 10);
+    assert.equal(create1.data.input_method, 'voice');
+
+    // Same week, different day: 2026-12-29 (Tuesday)
+    const create2 = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Bus Ticket',
+        amount: 35,
+        category: 'Transport',
+        expense_date: '2026-12-29'
+      })
+    });
+    assert.equal(create2.status, 201);
+
+    // Same month, earlier week: 2026-12-10
+    const create3 = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Groceries',
+        amount: 200,
+        category: 'Groceries',
+        expense_date: '2026-12-10'
+      })
+    });
+    assert.equal(create3.status, 201);
+
+    // Day view for 2026-12-28
+    const dayView = await requestJson('/api/expenses?period=day&date=2026-12-28');
+    assert.equal(dayView.status, 200);
+    assert.equal(dayView.data.items.length, 1);
+    assert.equal(dayView.data.summary.day.total, 10);
+    assert.equal(dayView.data.summary.week.total, 45);
+    assert.equal(dayView.data.summary.month.total, 245);
+    assert.equal(dayView.data.breakdown.byDay.length, 3);
+    assert.equal(dayView.data.breakdown.byWeek.length, 2);
+    assert.equal(dayView.data.breakdown.byMonth.length, 1);
+  });
+
+  it('updates and deletes expenses', async () => {
+    const created = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Snack',
+        amount: 20,
+        expense_date: '2026-12-28'
+      })
+    });
+    const id = created.data.id;
+
+    const updated = await requestJson(`/api/expenses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ title: 'Samosa', amount: 25 })
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.data.title, 'Samosa');
+    assert.equal(updated.data.amount, 25);
+
+    const deleted = await requestJson(`/api/expenses/${id}`, { method: 'DELETE' });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.data.deleted, true);
+  });
+
+  it('creates, lists, updates, and deletes health logs including voice input', async () => {
+    const created = await requestJson('/api/health', {
+      method: 'POST',
+      body: JSON.stringify({
+        text: 'I eaten fish today',
+        reference_date: '2026-12-28'
+      })
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.title, 'Fish');
+    assert.equal(created.data.entry_date, '2026-12-28');
+    assert.equal(created.data.category, 'Meal');
+    assert.equal(created.data.input_method, 'voice');
+
+    const list = await requestJson('/api/health?period=day&date=2026-12-28');
+    assert.equal(list.status, 200);
+    assert.equal(list.data.items.length, 1);
+    assert.equal(list.data.summary.day.count, 1);
+
+    const updated = await requestJson(`/api/health/${created.data.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ meal_type: 'Lunch', quantity: '150g' })
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.data.meal_type, 'Lunch');
+    assert.equal(updated.data.quantity, '150g');
+
+    const deleted = await requestJson(`/api/health/${created.data.id}`, { method: 'DELETE' });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.data.deleted, true);
+  });
+
+  it('allows CORS requests from Angular dev server http://localhost:4200', async () => {
+    const res = await fetch(`${baseUrl}/api/expenses`, {
+      headers: { Origin: 'http://localhost:4200' }
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  });
+});
