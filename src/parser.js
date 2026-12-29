@@ -91,6 +91,62 @@ const TAMIL_SCALE_WORDS = {
   'ஆயிரம்': 1000, 'ஆயிரத்தி': 1000, 'ஆயிரத்து': 1000, 'aayiram': 1000, 'aayirathi': 1000
 };
 
+const TAMIL_LOANWORD_MAP = {
+  'ஆட்டோ': 'Auto',
+  'பஸ்': 'Bus',
+  'பஸ்ஸு': 'Bus',
+  'கேப்': 'Cab',
+  'டாக்ஸி': 'Taxi',
+  'மெட்ரோ': 'Metro',
+  'டிரெயின்': 'Train',
+  'ரயில்': 'Train',
+  'பைக்': 'Bike',
+  'கார்': 'Car',
+  'பெட்ரோல்': 'Petrol',
+  'டீசல்': 'Diesel',
+  'டிக்கெட்': 'Ticket',
+  'பார்க்கிங்': 'Parking',
+  'டோல்': 'Toll',
+  'டீ': 'Tea',
+  'தேநீர்': 'Tea',
+  'காபி': 'Coffee',
+  'ஜூஸ்': 'Juice',
+  'டிபன்': 'Tiffin',
+  'பிரேக்ஃபாஸ்ட்': 'Breakfast',
+  'லஞ்ச்': 'Lunch',
+  'டின்னர்': 'Dinner',
+  'பிரியாணி': 'Biryani',
+  'இட்லி': 'Idli',
+  'தோசை': 'Dosa',
+  'சமோசா': 'Samosa',
+  'பஜ்ஜி': 'Bajji',
+  'போண்டா': 'Bonda',
+  'சப்பாத்தி': 'Chapathi',
+  'பரோட்டா': 'Parotta',
+  'ஹோட்டல்': 'Hotel',
+  'கேன்டீன்': 'Canteen',
+  'பில்': 'Bill',
+  'ரீசார்ஜ்': 'Recharge',
+  'வைஃபை': 'WiFi',
+  'இன்டர்நெட்': 'Internet',
+  'கரண்ட்': 'Electricity Bill',
+  'ரென்ட்': 'Rent',
+  'சிலிண்டர்': 'Cylinder',
+  'கேஸ்': 'Gas',
+  'மெடிக்கல்': 'Medical',
+  'டேப்லெட்': 'Tablet',
+  'ஷாப்பிங்': 'Shopping',
+  'மூவி': 'Movie',
+  'சினிமா': 'Cinema',
+  'பிட்சா': 'Pizza',
+  'பர்கர்': 'Burger',
+  'சிக்கன்': 'Chicken',
+  'மட்டன்': 'Mutton',
+  'வாக்கிங்': 'Walking',
+  'யோகா': 'Yoga',
+  'ஜிம்': 'Gym'
+};
+
 const EXPENSE_CATEGORY_RULES = [
   {
     category: 'Food & Drinks',
@@ -355,7 +411,7 @@ export function inferExpenseCategory(text) {
       const hasTamil = /[\u0B80-\u0BFF]/.test(kw);
       const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = hasTamil
-        ? new RegExp(`(?:^|\\s)${escaped}(?:க்கு|வுக்கு|உக்கு|ல|ம்)?(?=$|\\s|[.,!?])`, 'u')
+        ? new RegExp(`(?:^|\\s)${escaped}(?:க்கு|வுக்கு|உக்கு|ல|ல்ல|இல்|உல|யில|ம்)?(?=$|\\s|[.,!?])`, 'u')
         : new RegExp(`\\b${escaped}\\b`, 'i');
       if (regex.test(lower)) {
         return rule.category;
@@ -656,30 +712,65 @@ export function parseHealthText(rawText, referenceDate = getLocalToday()) {
   };
 }
 
+function stripTamilNounSuffixes(word) {
+  if (/^[\u0B80-\u0BFF]+$/.test(word) && word.length > 3) {
+    // Doubled consonant + உக்கு / உல (e.g. பஸ்ஸுல -> பஸ், பஸ்ஸுக்கு -> பஸ்)
+    const doubledUku = word.match(/^(.+[\u0B95-\u0BB9])\u0BCD\1\u0BC1(?:க்கு|ல)$/u);
+    if (doubledUku) return `${doubledUku[1]}\u0BCD`;
+
+    if (word.endsWith('வுக்கு') && word.length > 6) return word.slice(0, -6);
+    if (word.endsWith('க்காக') && word.length > 5) return word.slice(0, -5);
+    if (word.endsWith('\u0BC1க்கு') && word.length > 5) return word.slice(0, -4);
+    if (word.endsWith('க்கு') && word.length > 4) return word.slice(0, -4);
+    if (word.endsWith('\u0BAF\u0BBF\u0BB2') && word.length > 4) return word.slice(0, -3);
+    if (word.endsWith('\u0BBF\u0BB2\u0BCD') && word.length > 4) return word.slice(0, -3);
+    if (word.endsWith('\u0BB2\u0BCD\u0BB2') && word.length > 4) return word.slice(0, -2);
+    if (word.endsWith('ல') && word.length > 3) return word.slice(0, -1);
+  }
+  if (/^[a-z]+$/i.test(word) && word.length > 4) {
+    if (word.toLowerCase().endsWith('la')) return word.slice(0, -2);
+    if (word.toLowerCase().endsWith('kku')) return word.slice(0, -3);
+    if (word.toLowerCase().endsWith('ku') && word.length > 4) return word.slice(0, -2);
+  }
+  return word;
+}
+
 function cleanExpenseTitle(text) {
   let cleaned = normalizeWhitespace(text)
-    .replace(/^(?:i\s+)?(?:have\s+|had\s+)?(?:just\s+)?(?:drank|drink|ate|eaten|eat|bought|buy|spent|spend|paid|pay|ordered|order|got|took|take|used)\s+/i, '')
-    .replace(/^(?:naan\s+|enakku\s+)/i, '')
-    .replace(/^(?:my|the|a|an|some|on|for|to)\s+/i, '')
-    .replace(/\b(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|₹|kudichen|kudichan|kudichaen|sapten|saapten|saappitten|saptaen|vaanginen|vaangunen|vanginen|vangunen|koduthen|kuduthen|kattinen|potten|aachu|achu|eduthen)\b/gi, ' ')
-    .replace(/(?:^|\s)(?:நான்|எனக்கு|குடிச்சேன்|குடித்தேன்|சாப்பிட்டேன்|வாங்கினேன்|வாங்குனேன்|கொடுத்தேன்|கட்டினேன்|செலவு|செலவழித்தேன்|போட்டேன்|ஆச்சு|ஆயிடுச்சு|வந்தது|ஐ|டிராங்க்|பாட்|பெய்ட்|ஃபார்|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/gu, ' ')
-    .replace(/\b(?:for|on|at|of)\s*$/i, '')
+    // Strip English pronouns, verbs, time-of-day modifiers & prepositions
+    .replace(/\b(?:i|we|my|the|a|an|some|morning|afternoon|evening|night|tonight|drank|drink|ate|eaten|eat|bought|buy|spent|spend|paid|pay|ordered|order|got|took|take|used|came|went|traveled|travelled|rode|cost|was|were|for|on|at|of|in|to|from|by|via|with)\b/gi, ' ')
+    // Strip Tanglish pronouns, time words, verbs, particles & currency words
+    .replace(/\b(?:naan|na|enakku|kalaila|kaalaila|kaalai|mathiyam|madhiyam|saayankalam|sayangalam|rathiri|nightu|iniku|inniku|nethu|rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|₹|kudichen|kudichan|kudichaen|sapten|saapten|saappitten|saptaen|vaanginen|vaangunen|vanginen|vangunen|koduthen|kuduthen|kattinen|potten|eduthen|pannen|vanthen|vandhen|vanthaen|ponen|ponaen|poitu|selavu|selavachu|aachu|achu|aayiduchu|aayiruchu|aaguthu|la|le|il|ku|kku|ukku|vukku|oru)\b/gi, ' ')
+    // Strip Tamil time-of-day modifiers, pronouns, verbs & currency words
+    .replace(/(?:^|\s)(?:நான்|நா|எனக்கு|என்|மார்னிங்|ஆஃப்டர்நூன்|ஈவினிங்|நைட்|நைட்டு|காலை|காலையில்|காலையில|காலைல|மதியம்|மதிய|சாயங்காலம்|சாயந்திரம்|மாலை|மாலையில்|இரவு|ராத்திரி|ராத்திரில|இப்ப|இப்போ|ஒரு|அந்த|இந்த|வந்தேன்|வந்தோம்|வந்தாச்சு|வந்தது|போனேன்|போனோம்|போயிட்டு|குடிச்சேன்|குடித்தேன்|குடிச்சோம்|சாப்பிட்டேன்|சாப்டேன்|சாப்பிட்டோம்|வாங்கினேன்|வாங்குனேன்|வாங்கினோம்|கொடுத்தேன்|குடுத்தேன்|கட்டினேன்|செலவு|செலவாச்சு|செலவழித்தேன்|பண்ணேன்|பண்ணினேன்|போட்டேன்|எடுத்தேன்|ஆச்சு|ஆயிடுச்சு|ஆயிருச்சு|ஆகுது|ஆனது|இருந்து|வரை|வரைக்கும்|ஐ|டிராங்க்|ஏட்|பாட்|பெய்ட்|ஸ்பென்ட்|ஃபார்|ஆன்|இன்|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
 
-  // Strip Tamil dative case suffixes like "டீக்கு" -> "டீ", "ஆட்டோவுக்கு" -> "ஆட்டோ"
-  cleaned = cleaned
+  const words = normalizeWhitespace(cleaned)
     .split(/\s+/)
-    .map((word) => {
-      if (/^[\u0B80-\u0BFF]+$/.test(word) && word.length > 3) {
-        if (word.endsWith('வுக்கு') && word.length > 6) return word.slice(0, -6);
-        if (word.endsWith('க்கு') && word.length > 4) return word.slice(0, -4);
-      }
-      return word;
-    })
-    .join(' ');
+    .filter(Boolean)
+    .map((rawWord) => {
+      const stripped = stripTamilNounSuffixes(rawWord);
+      return TAMIL_LOANWORD_MAP[stripped] || TAMIL_LOANWORD_MAP[rawWord] || stripped;
+    });
 
-  cleaned = normalizeWhitespace(cleaned);
-  return cleaned ? capitalizeFirst(cleaned) : '';
+  // If multiple words remain and a known core expense keyword is present, prefer the main keyword
+  const mainKeyword = pickPrimaryKeywordWord(words);
+  const finalTitle = mainKeyword || words.join(' ');
+  return finalTitle ? capitalizeFirst(normalizeWhitespace(finalTitle)) : '';
+}
+
+function pickPrimaryKeywordWord(words) {
+  if (words.length <= 1) return words[0] || '';
+  const allKeywords = new Set(
+    EXPENSE_CATEGORY_RULES.flatMap((r) => r.keywords.map((k) => k.toLowerCase()))
+  );
+  const matched = words.filter((w) => allKeywords.has(w.toLowerCase()));
+  // If all remaining words are keywords (e.g. "Electricity Bill" or "Movie Ticket"), keep them;
+  // if extra non-keyword filler words remain, extract only the core item keyword.
+  if (matched.length > 0 && matched.length < words.length) {
+    return matched[matched.length - 1];
+  }
+  return '';
 }
 
 function cleanHealthTitle(text, category) {
@@ -699,13 +790,21 @@ function cleanHealthTitle(text, category) {
   }
 
   cleaned = cleaned
-    .replace(/\b(?:naan|sapten|saapten|saappitten|saptaen|kudichen|kudichan|kudichaen|ponen|pannen)\b/gi, ' ')
-    .replace(/(?:^|\s)(?:நான்|சாப்பிட்டேன்|சாப்டேன்|குடிச்சேன்|குடித்தேன்|போனேன்|பண்ணேன்)(?=$|\s|[.,!?])/gu, ' ')
+    .replace(/\b(?:naan|morning|evening|night|kalaila|kaalaila|mathiyam|rathiri|sapten|saapten|saappitten|saptaen|kudichen|kudichan|kudichaen|ponen|pannen)\b/gi, ' ')
+    .replace(/(?:^|\s)(?:நான்|மார்னிங்|ஈவினிங்|நைட்|நைட்டு|காலை|காலையில்|காலையில|காலைல|மதியம்|மதிய|சாயங்காலம்|மாலை|இரவு|ராத்திரி|சாப்பிட்டேன்|சாப்டேன்|குடிச்சேன்|குடித்தேன்|போனேன்|பண்ணேன்|வந்தேன்)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/^(?:the|some|a|an)\s+/i, '')
     .replace(/\b(?:on|for|at|in)\s*$/i, '')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
 
-  cleaned = normalizeWhitespace(cleaned);
+  const words = normalizeWhitespace(cleaned)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const stripped = stripTamilNounSuffixes(w);
+      return TAMIL_LOANWORD_MAP[stripped] || TAMIL_LOANWORD_MAP[w] || stripped;
+    });
+
+  cleaned = normalizeWhitespace(words.join(' '));
   return cleaned ? capitalizeFirst(cleaned) : '';
 }
 

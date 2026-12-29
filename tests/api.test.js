@@ -70,20 +70,32 @@ describe('Voice & Natural Language Parsers', () => {
   it('parses Tamil script and Tanglish expense phrases', () => {
     const tamilTea = parseExpenseText('நான் டீ குடிச்சேன் 10 ரூபாய்', refDate);
     assert.equal(tamilTea.ok, true);
-    assert.equal(tamilTea.title, 'டீ');
+    assert.equal(tamilTea.title, 'Tea');
     assert.equal(tamilTea.amount, 10);
     assert.equal(tamilTea.category, 'Food & Drinks');
 
+    const morningAuto = parseExpenseText('மார்னிங் ஆட்டோல வந்தேன் 20 ரூபீஸ் ஆச்சு', refDate);
+    assert.equal(morningAuto.ok, true);
+    assert.equal(morningAuto.title, 'Auto');
+    assert.equal(morningAuto.amount, 20);
+    assert.equal(morningAuto.category, 'Transport');
+
+    const busDoubledSuffix = parseExpenseText('பஸ்ஸுல போனேன் 30 ரூபா', refDate);
+    assert.equal(busDoubledSuffix.ok, true);
+    assert.equal(busDoubledSuffix.title, 'Bus');
+    assert.equal(busDoubledSuffix.amount, 30);
+    assert.equal(busDoubledSuffix.category, 'Transport');
+
     const tamilWordAmount = parseExpenseText('நேற்று ஆட்டோக்கு அம்பது ரூபா', refDate);
     assert.equal(tamilWordAmount.ok, true);
-    assert.equal(tamilWordAmount.title, 'ஆட்டோ');
+    assert.equal(tamilWordAmount.title, 'Auto');
     assert.equal(tamilWordAmount.amount, 50);
     assert.equal(tamilWordAmount.category, 'Transport');
     assert.equal(tamilWordAmount.expense_date, '2026-12-27');
 
     const tamilCompound = parseExpenseText('இன்னைக்கு காபி இருபத்தி அஞ்சு ரூபாய்', refDate);
     assert.equal(tamilCompound.ok, true);
-    assert.equal(tamilCompound.title, 'காபி');
+    assert.equal(tamilCompound.title, 'Coffee');
     assert.equal(tamilCompound.amount, 25);
 
     const tanglish = parseExpenseText('tea kudichen pathu ruba', refDate);
@@ -98,7 +110,7 @@ describe('Voice & Natural Language Parsers', () => {
 
     const tamilPhonetic = parseExpenseText('ஐ டிராங்க் டீ ஃபார் 10 ஆர்எஸ்', refDate);
     assert.equal(tamilPhonetic.ok, true);
-    assert.equal(tamilPhonetic.title, 'டீ');
+    assert.equal(tamilPhonetic.title, 'Tea');
     assert.equal(tamilPhonetic.amount, 10);
     assert.equal(tamilPhonetic.category, 'Food & Drinks');
   });
