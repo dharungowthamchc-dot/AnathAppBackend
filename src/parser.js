@@ -45,12 +45,12 @@ const TAMIL_NUMBER_WORDS = {
   'இரண்டு': 2, 'ரெண்டு': 2, 'rendu': 2, 'irandu': 2,
   'மூன்று': 3, 'மூணு': 3, 'moonu': 3, 'moondru': 3,
   'நான்கு': 4, 'நாலு': 4, 'naalu': 4, 'naangu': 4,
-  'ஐந்து': 5, 'அஞ்சு': 5, 'anju': 5, 'ainthu': 5,
+  'ஐந்து': 5, 'அஞ்சு': 5, 'anju': 5, 'ainthu': 5, 'ஃபைவ்': 5,
   'ஆறு': 6, 'aaru': 6,
   'ஏழு': 7, 'ezhu': 7, 'aelu': 7,
   'எட்டு': 8, 'ettu': 8,
   'ஒன்பது': 9, 'onbathu': 9, 'ombathu': 9,
-  'பத்து': 10, 'pathu': 10,
+  'பத்து': 10, 'pathu': 10, 'டென்': 10,
   // 11 - 19
   'பதினொன்று': 11, 'பதினொன்னு': 11, 'pathinonnu': 11,
   'பன்னிரண்டு': 12, 'பன்னெண்டு': 12, 'pannendu': 12,
@@ -570,8 +570,8 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     .replace(/^(?:record|add|log)\s+(?:expenses?|health)\s+/i, '')
     .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:எக்ஸ்பென்ஸ்|ஹெல்த்)\s+/u, '')
     .replace(/\br\.?\s+s\.?\b/gi, 'rs')
-    .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)\b/gi, '$1 $2')
-    .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)/gu, '$1 $2')
+    .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)\b/gi, '$1 $2')
+    .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)/gu, '$1 $2')
     .replace(/₹\s*(\d)/g, '₹ $1')
     .replace(/(\d+)\s*\/-/g, '$1 /-');
 
@@ -580,12 +580,15 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   let amount = null;
   let remaining = dateStripped;
 
+  const CURRENCY_SUFFIX_PATTERN =
+    '(?:rs\\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)';
+
   // Pattern 1: Number with explicit English/Tamil/Tanglish currency suffix
   const suffixCurrencyMatch =
     remaining.match(
       /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay)\b|\s*₹)/i
     ) ||
-    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/u) ||
+    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/u) ||
     remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*\/-/i);
 
   if (suffixCurrencyMatch) {
@@ -597,22 +600,20 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   if (amount === null) {
     const prefixCurrencyMatch =
       remaining.match(/(?:(?:for|of|paid|spent)\s+)?(?:₹|rs\.?|rupees?|inr)\s*(\d+(?:[.,]\d{1,2})?)\b/i) ||
-      remaining.match(/(?:ரூபாய்|ரூபா|ரூபீஸ்|ஆர்எஸ்|ரூ\.?)\s*(\d+(?:[.,]\d{1,2})?)/u);
+      remaining.match(/(?:ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ஆர்எஸ்|ரூ\.?)\s*(\d+(?:[.,]\d{1,2})?)/u);
     if (prefixCurrencyMatch) {
       amount = parseAmountValue(prefixCurrencyMatch[1]);
       remaining = remaining.replace(prefixCurrencyMatch[0], ' ');
     }
   }
 
-  // Pattern 3: Word-number (English, Tamil, or Tanglish) before currency marker
+  // Pattern 3: Word-number (English, Tamil, or Tanglish) before OR after currency marker
   if (amount === null) {
-    const currencySuffixPattern =
-      '(?:rs\\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)';
-    const tokens = remaining.split(/\s+/);
+    const tokens = remaining.split(/\s+/).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
       const cleanCurr = tokens[i].replace(/[.,!?]+$/g, '');
-      if (new RegExp(`^${currencySuffixPattern}$`, 'iu').test(cleanCurr)) {
-        // Look back up to 5 words for a contiguous number phrase
+      if (new RegExp(`^${CURRENCY_SUFFIX_PATTERN}$`, 'iu').test(cleanCurr)) {
+        // 3a. Look back up to 5 words for number phrase ("five rupee", "twenty five rupees")
         for (let len = Math.min(5, i); len >= 1; len--) {
           const slice = tokens.slice(i - len, i).join(' ');
           const parsedWordNum = wordsToNumber(slice);
@@ -620,6 +621,20 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
             amount = parsedWordNum;
             const before = tokens.slice(0, i - len);
             const after = tokens.slice(i + 1);
+            remaining = [...before, ...after].join(' ');
+            break;
+          }
+        }
+        if (amount !== null) break;
+
+        // 3b. Look forward up to 5 words for number phrase ("rupee five", "rupees twenty five")
+        for (let len = Math.min(5, tokens.length - i - 1); len >= 1; len--) {
+          const slice = tokens.slice(i + 1, i + 1 + len).join(' ');
+          const parsedWordNum = wordsToNumber(slice);
+          if (parsedWordNum !== null) {
+            amount = parsedWordNum;
+            const before = tokens.slice(0, i);
+            const after = tokens.slice(i + 1 + len);
             remaining = [...before, ...after].join(' ');
             break;
           }
@@ -643,7 +658,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 5: Word-number right after spent/paid/for ("spent fifty on lunch")
+  // Pattern 5: Word-number right after spent/paid/for ("spent fifty on lunch", "chocolate for five")
   if (amount === null) {
     const wordSeq = '[a-z-]+(?:\\s+(?:and\\s+)?[a-z-]+){0,3}';
     const verbWordMatch = remaining.match(
@@ -658,7 +673,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 6: Trailing or standalone non-unit number fallback ("tea 10", "400 i spend on 4 days")
+  // Pattern 6: Trailing or standalone non-unit number fallback ("tea 10", "tea five")
   if (amount === null) {
     const trailingNumberMatch = remaining.match(
       new RegExp(`(\\d+(?:[.,]\\d{1,2})?)(?!\\s*${QUANTITY_UNIT_SUFFIX_REGEX}\\b)\\s*$`, 'i')
@@ -673,6 +688,20 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
       if (anyNumberMatch) {
         amount = parseAmountValue(anyNumberMatch[1]);
         remaining = remaining.replace(anyNumberMatch[0], ' ');
+      }
+    }
+  }
+
+  // Pattern 7: Trailing word-number fallback ("tea five", "chocolate twenty five")
+  if (amount === null) {
+    const tokens = remaining.trim().split(/\s+/).filter(Boolean);
+    for (let len = Math.min(4, tokens.length); len >= 1; len--) {
+      const slice = tokens.slice(tokens.length - len).join(' ');
+      const parsedWordNum = wordsToNumber(slice);
+      if (parsedWordNum !== null) {
+        amount = parsedWordNum;
+        remaining = tokens.slice(0, tokens.length - len).join(' ');
+        break;
       }
     }
   }
@@ -830,7 +859,7 @@ function cleanExpenseTitle(text) {
     // Strip Tanglish pronouns, time words, verbs, particles & currency words
     .replace(/\b(?:naan|na|enakku|kalaila|kaalaila|kaalai|mathiyam|madhiyam|saayankalam|sayangalam|rathiri|nightu|iniku|inniku|nethu|rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|₹|kudichen|kudichan|kudichaen|sapten|saapten|saappitten|saptaen|vaanginen|vaangunen|vanginen|vangunen|koduthen|kuduthen|kattinen|potten|eduthen|pannen|vanthen|vandhen|vanthaen|ponen|ponaen|poitu|selavu|selavachu|aachu|achu|aayiduchu|aayiruchu|aaguthu|la|le|il|ku|kku|ukku|vukku|oru)\b/gi, ' ')
     // Strip Tamil time-of-day modifiers, pronouns, verbs & currency words
-    .replace(/(?:^|\s)(?:நான்|நா|எனக்கு|என்|மார்னிங்|ஆஃப்டர்நூன்|ஈவினிங்|நைட்|நைட்டு|காலை|காலையில்|காலையில|காலைல|மதியம்|மதிய|சாயங்காலம்|சாயந்திரம்|மாலை|மாலையில்|இரவு|ராத்திரி|ராத்திரில|இப்ப|இப்போ|ஒரு|அந்த|இந்த|வந்தேன்|வந்தோம்|வந்தாச்சு|வந்தது|போனேன்|போனோம்|போயிட்டு|குடிச்சேன்|குடித்தேன்|குடிச்சோம்|சாப்பிட்டேன்|சாப்டேன்|சாப்பிட்டோம்|வாங்கினேன்|வாங்குனேன்|வாங்கினோம்|கொடுத்தேன்|குடுத்தேன்|கட்டினேன்|செலவு|செலவாச்சு|செலவழித்தேன்|பண்ணேன்|பண்ணினேன்|போட்டேன்|எடுத்தேன்|ஆச்சு|ஆயிடுச்சு|ஆயிருச்சு|ஆகுது|ஆனது|இருந்து|வரை|வரைக்கும்|ஐ|டிராங்க்|ஏட்|பாட்|பெய்ட்|ஸ்பென்ட்|ஃபார்|ஆன்|இன்|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/gu, ' ')
+    .replace(/(?:^|\s)(?:நான்|நா|எனக்கு|என்|மார்னிங்|ஆஃப்டர்நூன்|ஈவினிங்|நைட்|நைட்டு|காலை|காலையில்|காலையில|காலைல|மதியம்|மதிய|சாயங்காலம்|சாயந்திரம்|மாலை|மாலையில்|இரவு|ராத்திரி|ராத்திரில|இப்ப|இப்போ|ஒரு|அந்த|இந்த|வந்தேன்|வந்தோம்|வந்தாச்சு|வந்தது|போனேன்|போனோம்|போயிட்டு|குடிச்சேன்|குடித்தேன்|குடிச்சோம்|சாப்பிட்டேன்|சாப்டேன்|சாப்பிட்டோம்|வாங்கினேன்|வாங்குனேன்|வாங்கினோம்|கொடுத்தேன்|குடுத்தேன்|கட்டினேன்|செலவு|செலவாச்சு|செலவழித்தேன்|பண்ணேன்|பண்ணினேன்|போட்டேன்|எடுத்தேன்|ஆச்சு|ஆயிடுச்சு|ஆயிருச்சு|ஆகுது|ஆனது|இருந்து|வரை|வரைக்கும்|ஐ|டிராங்க்|ஏட்|பாட்|பெய்ட்|ஸ்பென்ட்|ஃபார்|ஆன்|இன்|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
 
   const words = normalizeWhitespace(cleaned)

@@ -180,6 +180,21 @@ describe('Voice & Natural Language Parsers', () => {
     assert.equal(singleWithAnd.items.length, 1);
     assert.equal(singleWithAnd.items[0].title, 'Milk and bread');
     assert.equal(singleWithAnd.items[0].amount, 85);
+
+    const prefixRupeeWord = parseExpenseText('rupee five tea', refDate);
+    assert.equal(prefixRupeeWord.ok, true);
+    assert.equal(prefixRupeeWord.title, 'Tea');
+    assert.equal(prefixRupeeWord.amount, 5);
+
+    const prefixRupeesFor = parseExpenseText('rupees five for tea', refDate);
+    assert.equal(prefixRupeesFor.ok, true);
+    assert.equal(prefixRupeesFor.title, 'Tea');
+    assert.equal(prefixRupeesFor.amount, 5);
+
+    const trailingWordNum = parseExpenseText('tea five', refDate);
+    assert.equal(trailingWordNum.ok, true);
+    assert.equal(trailingWordNum.title, 'Tea');
+    assert.equal(trailingWordNum.amount, 5);
   });
 });
 
