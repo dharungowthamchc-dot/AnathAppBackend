@@ -90,6 +90,11 @@ describe('Voice & Natural Language Parsers', () => {
     assert.equal(tanglish.ok, true);
     assert.equal(tanglish.title, 'Tea');
     assert.equal(tanglish.amount, 10);
+
+    const wakeTrailing = parseExpenseText('record expense tea kudichen 10 roobai', refDate);
+    assert.equal(wakeTrailing.ok, true);
+    assert.equal(wakeTrailing.title, 'Tea');
+    assert.equal(wakeTrailing.amount, 10);
   });
 
   it('parses Tamil script and Tanglish health phrases', () => {

@@ -256,13 +256,13 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
   // Day before yesterday (English / Tamil / Tanglish)
   if (
     /\bday\s+before\s+yesterday\b/i.test(cleaned) ||
-    /\bmunthanethu\b/i.test(cleaned) ||
+    /\b(?:munthanethu|mundhanethu)\b/i.test(cleaned) ||
     /(?:^|\s)(?:முந்தாநேத்து|முந்தா\s*நாள்)(?=$|\s|[.,!?])/u.test(cleaned)
   ) {
     date = shiftDate(date, -2);
     cleaned = cleaned
       .replace(/\b(?:on\s+)?day\s+before\s+yesterday\b/gi, ' ')
-      .replace(/\bmunthanethu\b/gi, ' ')
+      .replace(/\b(?:munthanethu|mundhanethu)\b/gi, ' ')
       .replace(/(?:^|\s)(?:முந்தாநேத்து|முந்தா\s*நாள்)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
@@ -291,13 +291,13 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
   // Yesterday (English / Tamil / Tanglish)
   if (
     /\byesterday\b/i.test(cleaned) ||
-    /\bnethu\b/i.test(cleaned) ||
+    /\b(?:nethu|netru|naethu)\b/i.test(cleaned) ||
     /(?:^|\s)(?:நேற்று|நேத்து)(?=$|\s|[.,!?])/u.test(cleaned)
   ) {
     date = shiftDate(date, -1);
     cleaned = cleaned
       .replace(/\b(?:on\s+)?yesterday\b/gi, ' ')
-      .replace(/\bnethu\b/gi, ' ')
+      .replace(/\b(?:nethu|netru|naethu)\b/gi, ' ')
       .replace(/(?:^|\s)(?:நேற்று|நேத்து)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
@@ -305,12 +305,12 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
   // Today (English / Tamil / Tanglish)
   if (
     /\btoday\b/i.test(cleaned) ||
-    /\b(?:iniku|inniku|indru)\b/i.test(cleaned) ||
+    /\b(?:iniku|inniku|innaki|innaiku|innaikku|indru)\b/i.test(cleaned) ||
     /(?:^|\s)(?:இன்று|இன்னைக்கு|இன்னிக்கு|இன்றைக்கு)(?=$|\s|[.,!?])/u.test(cleaned)
   ) {
     cleaned = cleaned
       .replace(/\b(?:on\s+|for\s+)?today(?:'s)?\b/gi, ' ')
-      .replace(/\b(?:iniku|inniku|indru)\b/gi, ' ')
+      .replace(/\b(?:iniku|inniku|innaki|innaiku|innaikku|indru)\b/gi, ' ')
       .replace(/(?:^|\s)(?:இன்று|இன்னைக்கு|இன்னிக்கு|இன்றைக்கு)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
@@ -429,9 +429,11 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     };
   }
 
-  // Normalize glued currency/digits like "10rs" -> "10 rs", "₹10" -> "₹ 10", "10ரூபாய்" -> "10 ரூபாய்"
+  // Normalize glued currency/digits & strip optional wake keyword prefix
   const preNormalized = original
-    .replace(/(\d)(rs\.?|rupees?|inr|bucks|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)\b/gi, '$1 $2')
+    .replace(/^(?:record|add|log)\s+(?:expenses?|health)\s+/i, '')
+    .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:எக்ஸ்பென்ஸ்|ஹெல்த்)\s+/u, '')
+    .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)\b/gi, '$1 $2')
     .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)/gu, '$1 $2')
     .replace(/₹\s*(\d)/g, '₹ $1')
     .replace(/(\d+)\s*\/-/g, '$1 /-');
@@ -444,7 +446,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   // Pattern 1: Number with explicit English/Tamil/Tanglish currency suffix
   const suffixCurrencyMatch =
     remaining.match(
-      /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|₹))/i
+      /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay)\b|\s*₹)/i
     ) ||
     remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/u) ||
     remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*\/-/i);
@@ -468,7 +470,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   // Pattern 3: Word-number (English, Tamil, or Tanglish) before currency marker
   if (amount === null) {
     const currencySuffixPattern =
-      '(?:rs\\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)';
+      '(?:rs\\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)';
     const tokens = remaining.split(/\s+/);
     for (let i = 0; i < tokens.length; i++) {
       const cleanCurr = tokens[i].replace(/[.,!?]+$/g, '');
@@ -659,7 +661,7 @@ function cleanExpenseTitle(text) {
     .replace(/^(?:i\s+)?(?:have\s+|had\s+)?(?:just\s+)?(?:drank|drink|ate|eaten|eat|bought|buy|spent|spend|paid|pay|ordered|order|got|took|take|used)\s+/i, '')
     .replace(/^(?:naan\s+|enakku\s+)/i, '')
     .replace(/^(?:my|the|a|an|some|on|for|to)\s+/i, '')
-    .replace(/\b(?:rs\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|₹|kudichen|sapten|vaanginen|koduthen|kattinen|potten|aachu)\b/gi, ' ')
+    .replace(/\b(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|₹|kudichen|kudichan|kudichaen|sapten|saapten|saappitten|saptaen|vaanginen|vaangunen|vanginen|vangunen|koduthen|kuduthen|kattinen|potten|aachu|achu|eduthen)\b/gi, ' ')
     .replace(/(?:^|\s)(?:நான்|எனக்கு|குடிச்சேன்|குடித்தேன்|சாப்பிட்டேன்|வாங்கினேன்|வாங்குனேன்|கொடுத்தேன்|கட்டினேன்|செலவு|செலவழித்தேன்|போட்டேன்|ஆச்சு|ஆயிடுச்சு|வந்தது|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/\b(?:for|on|at|of)\s*$/i, '')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
@@ -681,7 +683,9 @@ function cleanExpenseTitle(text) {
 }
 
 function cleanHealthTitle(text, category) {
-  let cleaned = normalizeWhitespace(text);
+  let cleaned = normalizeWhitespace(text)
+    .replace(/^(?:record|add|log)\s+(?:health|meal)\s+/i, '')
+    .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:ஹெல்த்|உணவு)\s+/u, '');
 
   if (category === 'Meal' || category === 'Hydration') {
     cleaned = cleaned.replace(
@@ -695,7 +699,7 @@ function cleanHealthTitle(text, category) {
   }
 
   cleaned = cleaned
-    .replace(/\b(?:naan|sapten|kudichen|ponen)\b/gi, ' ')
+    .replace(/\b(?:naan|sapten|saapten|saappitten|saptaen|kudichen|kudichan|kudichaen|ponen|pannen)\b/gi, ' ')
     .replace(/(?:^|\s)(?:நான்|சாப்பிட்டேன்|சாப்டேன்|குடிச்சேன்|குடித்தேன்|போனேன்|பண்ணேன்)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/^(?:the|some|a|an)\s+/i, '')
     .replace(/\b(?:on|for|at|in)\s*$/i, '')
