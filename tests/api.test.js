@@ -195,6 +195,22 @@ describe('Voice & Natural Language Parsers', () => {
     assert.equal(trailingWordNum.ok, true);
     assert.equal(trailingWordNum.title, 'Tea');
     assert.equal(trailingWordNum.amount, 5);
+
+    const screenshotCase1 = parseExpenseList('5 rs dairy milk and chocolate for 10', refDate);
+    assert.equal(screenshotCase1.ok, true);
+    assert.equal(screenshotCase1.items.length, 2);
+    assert.equal(screenshotCase1.items[0].title, 'Dairy milk');
+    assert.equal(screenshotCase1.items[0].amount, 5);
+    assert.equal(screenshotCase1.items[1].title, 'Chocolate');
+    assert.equal(screenshotCase1.items[1].amount, 10);
+
+    const screenshotCase2 = parseExpenseList('10 rs chocolate and five deri milk', refDate);
+    assert.equal(screenshotCase2.ok, true);
+    assert.equal(screenshotCase2.items.length, 2);
+    assert.equal(screenshotCase2.items[0].title, 'Chocolate');
+    assert.equal(screenshotCase2.items[0].amount, 10);
+    assert.equal(screenshotCase2.items[1].title, 'Dairy milk');
+    assert.equal(screenshotCase2.items[1].amount, 5);
   });
 });
 

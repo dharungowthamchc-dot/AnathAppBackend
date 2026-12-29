@@ -157,7 +157,7 @@ const EXPENSE_CATEGORY_RULES = [
       'pizza', 'burger', 'sandwich', 'noodles', 'food', 'restaurant', 'cafe',
       'hotel', 'canteen', 'bakery', 'zomato', 'swiggy', 'drank', 'ate', 'eaten',
       'water bottle', 'cool drink', 'soda', 'ice cream', 'sweets', 'chocolate', 'chocolates', 'candy',
-      'sapadu', 'sapten', 'kudichen',
+      'dairy', 'sapadu', 'sapten', 'kudichen',
       'டீ', 'தேநீர்', 'காபி', 'ஜூஸ்', 'சாப்பாடு', 'டிபன்', 'இட்லி', 'தோசை', 'வடை',
       'பூரி', 'பொங்கல்', 'பிரியாணி', 'சாதம்', 'சமோசா', 'ஹோட்டல்', 'கேன்டீன்', 'பஜ்ஜி', 'போண்டா'
     ]
@@ -565,10 +565,11 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     };
   }
 
-  // Normalize glued currency/digits, "r.s."/"r s", & strip optional wake keyword prefix
+  // Normalize glued currency/digits, "r.s."/"r s", ASR "deri milk", & strip optional wake keyword prefix
   const preNormalized = original
     .replace(/^(?:record|add|log)\s+(?:expenses?|health)\s+/i, '')
     .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:எக்ஸ்பென்ஸ்|ஹெல்த்)\s+/u, '')
+    .replace(/\bderi\s+milk\b/gi, 'dairy milk')
     .replace(/\br\.?\s+s\.?\b/gi, 'rs')
     .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)\b/gi, '$1 $2')
     .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூபி|ரூபீ|ருப்பி|ரூஸ்|ஆர்எஸ்|ரூ)/gu, '$1 $2')
@@ -701,6 +702,23 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
       if (parsedWordNum !== null) {
         amount = parsedWordNum;
         remaining = tokens.slice(0, tokens.length - len).join(' ');
+        break;
+      }
+    }
+  }
+
+  // Pattern 8: Leading word-number fallback ("five dairy milk", "ten chocolate")
+  if (amount === null) {
+    const tokens = remaining.trim().split(/\s+/).filter(Boolean);
+    const unitRegex = new RegExp(`^${QUANTITY_UNIT_SUFFIX_REGEX}$`, 'i');
+    for (let len = Math.min(4, tokens.length - 1); len >= 1; len--) {
+      const slice = tokens.slice(0, len).join(' ');
+      const nextWord = (tokens[len] || '').replace(/[.,!?]+$/g, '');
+      if (unitRegex.test(nextWord) || /^eggs?$/i.test(nextWord)) continue;
+      const parsedWordNum = wordsToNumber(slice);
+      if (parsedWordNum !== null) {
+        amount = parsedWordNum;
+        remaining = tokens.slice(len).join(' ');
         break;
       }
     }
