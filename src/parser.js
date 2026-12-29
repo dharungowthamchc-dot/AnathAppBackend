@@ -156,7 +156,8 @@ const EXPENSE_CATEGORY_RULES = [
       'biryani', 'dosa', 'idli', 'vada', 'samosa', 'puff', 'cake', 'biscuit',
       'pizza', 'burger', 'sandwich', 'noodles', 'food', 'restaurant', 'cafe',
       'hotel', 'canteen', 'bakery', 'zomato', 'swiggy', 'drank', 'ate', 'eaten',
-      'water bottle', 'cool drink', 'soda', 'ice cream', 'sweets', 'sapadu', 'sapten', 'kudichen',
+      'water bottle', 'cool drink', 'soda', 'ice cream', 'sweets', 'chocolate', 'chocolates', 'candy',
+      'sapadu', 'sapten', 'kudichen',
       'டீ', 'தேநீர்', 'காபி', 'ஜூஸ்', 'சாப்பாடு', 'டிபன்', 'இட்லி', 'தோசை', 'வடை',
       'பூரி', 'பொங்கல்', 'பிரியாணி', 'சாதம்', 'சமோசா', 'ஹோட்டல்', 'கேன்டீன்', 'பஜ்ஜி', 'போண்டா'
     ]
@@ -206,7 +207,7 @@ const EXPENSE_CATEGORY_RULES = [
     keywords: [
       'shirt', 'pant', 'jeans', 'dress', 'shoes', 'slipper', 'clothes', 'bag',
       'watch', 'amazon', 'flipkart', 'myntra', 'shopping', 'gift', 'book',
-      'stationery', 'pen', 'charger', 'earphones',
+      'stationery', 'pen', 'charger', 'earphones', 'product', 'products',
       'துணி', 'சட்டை', 'செருப்பு', 'ஷூ', 'புத்தகம்', 'பேனா', 'பரிசு'
     ]
   },
@@ -421,26 +422,105 @@ export function inferExpenseCategory(text) {
   return 'Other';
 }
 
+const QUANTITY_UNIT_SUFFIX_REGEX =
+  '(?:days?|weeks?|months?|years?|hrs?|hours?|mins?|minutes?|secs?|seconds?|km|meters?|kg|grams?|gm|ml|liters?|litres?|pieces?|pcs|plates?|cups?|glasses?|bottles?|packs?|times?)';
+
 /**
  * Evaluates primary text + alternative ASR transcripts and returns the strongest expense parse.
+ * Supports multi-expense sentences like "400 rs spend on product and 50 rs on chocolate".
  */
 export function parseBestExpenseCandidate(primaryText, alternatives = [], referenceDate = getLocalToday()) {
   const candidates = dedupeStrings([primaryText, ...(Array.isArray(alternatives) ? alternatives : [])]);
-  let best = parseExpenseText(candidates[0] || '', referenceDate);
+  const firstMulti = parseExpenseList(candidates[0] || '', referenceDate);
 
-  if (!best.ok && candidates.length > 1) {
+  if (!firstMulti.ok && candidates.length > 1) {
     for (let i = 1; i < candidates.length; i++) {
-      const altParsed = parseExpenseText(candidates[i], referenceDate);
-      if (altParsed.ok) {
-        best = altParsed;
-        break;
+      const altMulti = parseExpenseList(candidates[i], referenceDate);
+      if (altMulti.ok) {
+        return {
+          ...altMulti.primary,
+          items: altMulti.items,
+          candidates
+        };
       }
     }
   }
 
   return {
-    ...best,
+    ...firstMulti.primary,
+    items: firstMulti.items,
     candidates
+  };
+}
+
+/**
+ * Splits a transcript into multiple expense items when multiple monetary clauses are present
+ * (e.g. "400 rs spend on product and 50 rs on chocolate"), while preserving single items with "and"
+ * (e.g. "bought milk and bread 85 rs" or "two hundred and fifty rs for lunch").
+ */
+export function parseExpenseList(rawText, referenceDate = getLocalToday()) {
+  const original = normalizeWhitespace(String(rawText || ''));
+  if (!original) {
+    const empty = parseExpenseText('', referenceDate);
+    return { ok: false, primary: empty, items: [] };
+  }
+
+  // Extract a shared sentence-level date (e.g. "yesterday") so clauses without their own date inherit it
+  const { date: sentenceDate } = extractDateFromText(original, referenceDate);
+
+  const rawClauses = original
+    .split(/\s*(?:,|;|\+|\band\b|\bthen\b|\bplus\b|\balso\b|&|மற்றும்|அப்புறம்)\s*/iu)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  if (rawClauses.length >= 2) {
+    // Check if splitting merges number-word scales like "two hundred" + "fifty rs"
+    const hasSplitNumberScale = rawClauses.some((clause, idx) => {
+      if (idx === 0) return false;
+      const prevEndsScale = /\b(?:hundred|thousand|lakh|lac)$/i.test(rawClauses[idx - 1]);
+      const currStartsNum = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/i.test(
+        clause
+      );
+      return prevEndsScale && currStartsNum;
+    });
+
+    if (!hasSplitNumberScale) {
+      // Merge clauses lacking a standalone amount forward (e.g. "milk" + "bread 85 rs")
+      const mergedClauses = [];
+      let pendingPrefix = '';
+      for (const clause of rawClauses) {
+        const candidate = pendingPrefix ? `${pendingPrefix} and ${clause}` : clause;
+        const parsedCandidate = parseExpenseText(candidate, sentenceDate);
+        if (parsedCandidate.ok) {
+          mergedClauses.push(candidate);
+          pendingPrefix = '';
+        } else {
+          pendingPrefix = candidate;
+        }
+      }
+      // If a trailing fragment has no amount (e.g. "tea 10 rs and snacks"), treat as single item
+      if (!pendingPrefix && mergedClauses.length >= 2) {
+        const parsedClauses = mergedClauses.map((clause) => parseExpenseText(clause, sentenceDate));
+        if (parsedClauses.every((p) => p.ok)) {
+          const items = parsedClauses.map((p) => ({
+            ...p,
+            raw_transcript: original
+          }));
+          return {
+            ok: true,
+            primary: items[0],
+            items
+          };
+        }
+      }
+    }
+  }
+
+  const single = parseExpenseText(original, referenceDate);
+  return {
+    ok: single.ok,
+    primary: single,
+    items: single.ok ? [single] : []
   };
 }
 
@@ -485,10 +565,11 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     };
   }
 
-  // Normalize glued currency/digits & strip optional wake keyword prefix
+  // Normalize glued currency/digits, "r.s."/"r s", & strip optional wake keyword prefix
   const preNormalized = original
     .replace(/^(?:record|add|log)\s+(?:expenses?|health)\s+/i, '')
     .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:எக்ஸ்பென்ஸ்|ஹெல்த்)\s+/u, '')
+    .replace(/\br\.?\s+s\.?\b/gi, 'rs')
     .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)\b/gi, '$1 $2')
     .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)/gu, '$1 $2')
     .replace(/₹\s*(\d)/g, '₹ $1')
@@ -548,10 +629,13 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 4: "for 10", "spent 50", "paid 120"
+  // Pattern 4: "for 10", "spent 50", "paid 120" (exclude quantity/duration units like "for 4 days" or "2 kg")
   if (amount === null) {
     const verbAmountMatch = remaining.match(
-      /\b(?:for|spent|paid|cost|worth|of)\s+(\d+(?:[.,]\d{1,2})?)\b/i
+      new RegExp(
+        `\\b(?:for|spent|spend|paid|cost|worth|of)\\s+(\\d+(?:[.,]\\d{1,2})?)(?!\\s*${QUANTITY_UNIT_SUFFIX_REGEX}\\b)\\b`,
+        'i'
+      )
     );
     if (verbAmountMatch) {
       amount = parseAmountValue(verbAmountMatch[1]);
@@ -563,7 +647,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   if (amount === null) {
     const wordSeq = '[a-z-]+(?:\\s+(?:and\\s+)?[a-z-]+){0,3}';
     const verbWordMatch = remaining.match(
-      new RegExp(`\\b(?:for|spent|paid)\\s+(${wordSeq})(?=\\s+(?:on|for|at)\\b|$)`, 'i')
+      new RegExp(`\\b(?:for|spent|spend|paid)\\s+(${wordSeq})(?=\\s+(?:on|for|at)\\b|$)`, 'i')
     );
     if (verbWordMatch) {
       const parsedWordNum = wordsToNumber(verbWordMatch[1]);
@@ -574,14 +658,18 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 6: Trailing or standalone number fallback ("tea 10", "டீ 10")
+  // Pattern 6: Trailing or standalone non-unit number fallback ("tea 10", "400 i spend on 4 days")
   if (amount === null) {
-    const trailingNumberMatch = remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*$/);
+    const trailingNumberMatch = remaining.match(
+      new RegExp(`(\\d+(?:[.,]\\d{1,2})?)(?!\\s*${QUANTITY_UNIT_SUFFIX_REGEX}\\b)\\s*$`, 'i')
+    );
     if (trailingNumberMatch) {
       amount = parseAmountValue(trailingNumberMatch[1]);
       remaining = remaining.replace(trailingNumberMatch[0], ' ');
     } else {
-      const anyNumberMatch = remaining.match(/(\d+(?:[.,]\d{1,2})?)/);
+      const anyNumberMatch = remaining.match(
+        new RegExp(`(\\d+(?:[.,]\\d{1,2})?)(?!\\s*${QUANTITY_UNIT_SUFFIX_REGEX}\\b)`, 'i')
+      );
       if (anyNumberMatch) {
         amount = parseAmountValue(anyNumberMatch[1]);
         remaining = remaining.replace(anyNumberMatch[0], ' ');
@@ -764,10 +852,11 @@ function pickPrimaryKeywordWord(words) {
   const allKeywords = new Set(
     EXPENSE_CATEGORY_RULES.flatMap((r) => r.keywords.map((k) => k.toLowerCase()))
   );
-  const matched = words.filter((w) => allKeywords.has(w.toLowerCase()));
-  // If all remaining words are keywords (e.g. "Electricity Bill" or "Movie Ticket"), keep them;
+  const contentWords = words.filter((w) => !/^(?:and|&|or)$/i.test(w));
+  const matched = contentWords.filter((w) => allKeywords.has(w.toLowerCase()));
+  // If all content words are keywords (e.g. "Milk and bread" or "Electricity Bill"), keep them;
   // if extra non-keyword filler words remain, extract only the core item keyword.
-  if (matched.length > 0 && matched.length < words.length) {
+  if (matched.length > 0 && matched.length < contentWords.length) {
     return matched[matched.length - 1];
   }
   return '';

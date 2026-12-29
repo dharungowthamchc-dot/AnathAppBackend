@@ -208,18 +208,55 @@ export function createExpenseRouter(db) {
     let rawTranscript = typeof body.raw_transcript === 'string' ? body.raw_transcript.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
 
-    // Support direct voice/text submission via { text } or { transcript } (+ optional alternatives)
+    // Support direct voice/text submission via { text } or { transcript } (+ optional alternatives & multi-item splitting)
     const naturalText = body.transcript ?? body.text;
     if (typeof naturalText === 'string' && naturalText.trim() && (!title || amount === null)) {
-      const parsed = Array.isArray(body.alternatives)
-        ? parseBestExpenseCandidate(naturalText, body.alternatives, referenceDate)
-        : parseExpenseText(naturalText, referenceDate);
+      const parsed = parseBestExpenseCandidate(
+        naturalText,
+        Array.isArray(body.alternatives) ? body.alternatives : [],
+        referenceDate
+      );
       if (!parsed.ok) {
         return res.status(400).json({
           error: parsed.reason || 'Could not understand expense from speech/text.',
           parsed
         });
       }
+
+      if (Array.isArray(parsed.items) && parsed.items.length > 1) {
+        const now = new Date().toISOString();
+        const insertStmt = db.prepare(
+          `INSERT INTO expenses (title, amount, category, expense_date, input_method, raw_transcript, notes, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        );
+        const selectStmt = db.prepare('SELECT * FROM expenses WHERE id = ?');
+        const createdItems = [];
+
+        for (const item of parsed.items) {
+          const finalDate = isValidDateString(item.expense_date) ? item.expense_date : referenceDate;
+          const finalCategory = item.category || inferExpenseCategory(item.title);
+          const result = insertStmt.run(
+            item.title,
+            roundTwo(item.amount),
+            finalCategory,
+            finalDate,
+            body.input_method === 'manual' ? 'manual' : 'voice',
+            item.raw_transcript || naturalText.trim(),
+            notes,
+            now,
+            now
+          );
+          createdItems.push(selectStmt.get(Number(result.lastInsertRowid)));
+        }
+
+        return res.status(201).json({
+          ...createdItems[0],
+          multiple: true,
+          count: createdItems.length,
+          items: createdItems
+        });
+      }
+
       title = title || parsed.title;
       amount = amount ?? parsed.amount;
       category = category || parsed.category;

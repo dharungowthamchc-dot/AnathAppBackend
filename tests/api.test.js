@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'node:test';
 import { createDatabase } from '../src/db.js';
 import {
   parseBestExpenseCandidate,
+  parseExpenseList,
   parseExpenseText,
   parseHealthText
 } from '../src/parser.js';
@@ -149,6 +150,36 @@ describe('Voice & Natural Language Parsers', () => {
     assert.equal(recovered.ok, true);
     assert.equal(recovered.title, 'Tea');
     assert.equal(recovered.amount, 10);
+  });
+
+  it('ignores duration numbers like "4 days" when finding expense amount and splits multi-expense phrases', () => {
+    const durationCase1 = parseExpenseText('400 rs i spend on 4 days', refDate);
+    assert.equal(durationCase1.ok, true);
+    assert.equal(durationCase1.amount, 400);
+
+    const durationCase2 = parseExpenseText('i spend for 4 days 400', refDate);
+    assert.equal(durationCase2.ok, true);
+    assert.equal(durationCase2.amount, 400);
+
+    const durationCase3 = parseExpenseText('2 kg rice for 120', refDate);
+    assert.equal(durationCase3.ok, true);
+    assert.equal(durationCase3.amount, 120);
+
+    const multi = parseExpenseList('400 rs spend on product and 50 rs on chocolate', refDate);
+    assert.equal(multi.ok, true);
+    assert.equal(multi.items.length, 2);
+    assert.equal(multi.items[0].title, 'Product');
+    assert.equal(multi.items[0].amount, 400);
+    assert.equal(multi.items[0].category, 'Shopping');
+    assert.equal(multi.items[1].title, 'Chocolate');
+    assert.equal(multi.items[1].amount, 50);
+    assert.equal(multi.items[1].category, 'Food & Drinks');
+
+    const singleWithAnd = parseExpenseList('bought milk and bread 85 rs', refDate);
+    assert.equal(singleWithAnd.ok, true);
+    assert.equal(singleWithAnd.items.length, 1);
+    assert.equal(singleWithAnd.items[0].title, 'Milk and bread');
+    assert.equal(singleWithAnd.items[0].amount, 85);
   });
 });
 
@@ -321,5 +352,20 @@ describe('Expenses & Health REST API', () => {
     assert.equal(healthRes.status, 201);
     assert.equal(healthRes.data.title, 'மீன்');
     assert.equal(healthRes.data.entry_date, '2026-12-28');
+
+    const multiExpRes = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        text: '400 rs spend on product and 50 rs on chocolate',
+        reference_date: '2026-12-29'
+      })
+    });
+    assert.equal(multiExpRes.status, 201);
+    assert.equal(multiExpRes.data.multiple, true);
+    assert.equal(multiExpRes.data.count, 2);
+    assert.equal(multiExpRes.data.items[0].title, 'Product');
+    assert.equal(multiExpRes.data.items[0].amount, 400);
+    assert.equal(multiExpRes.data.items[1].title, 'Chocolate');
+    assert.equal(multiExpRes.data.items[1].amount, 50);
   });
 });
