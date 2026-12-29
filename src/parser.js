@@ -433,8 +433,8 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   const preNormalized = original
     .replace(/^(?:record|add|log)\s+(?:expenses?|health)\s+/i, '')
     .replace(/^(?:ரிக்கார்ட்|ரெக்கார்ட்)\s+(?:எக்ஸ்பென்ஸ்|ஹெல்த்)\s+/u, '')
-    .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)\b/gi, '$1 $2')
-    .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)/gu, '$1 $2')
+    .replace(/(\d)(rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)\b/gi, '$1 $2')
+    .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)/gu, '$1 $2')
     .replace(/₹\s*(\d)/g, '₹ $1')
     .replace(/(\d+)\s*\/-/g, '$1 /-');
 
@@ -448,7 +448,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     remaining.match(
       /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay)\b|\s*₹)/i
     ) ||
-    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/u) ||
+    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/u) ||
     remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*\/-/i);
 
   if (suffixCurrencyMatch) {
@@ -460,7 +460,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   if (amount === null) {
     const prefixCurrencyMatch =
       remaining.match(/(?:(?:for|of|paid|spent)\s+)?(?:₹|rs\.?|rupees?|inr)\s*(\d+(?:[.,]\d{1,2})?)\b/i) ||
-      remaining.match(/(?:ரூபாய்|ரூபா|ரூ\.?)\s*(\d+(?:[.,]\d{1,2})?)/u);
+      remaining.match(/(?:ரூபாய்|ரூபா|ரூபீஸ்|ஆர்எஸ்|ரூ\.?)\s*(\d+(?:[.,]\d{1,2})?)/u);
     if (prefixCurrencyMatch) {
       amount = parseAmountValue(prefixCurrencyMatch[1]);
       remaining = remaining.replace(prefixCurrencyMatch[0], ' ');
@@ -470,7 +470,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   // Pattern 3: Word-number (English, Tamil, or Tanglish) before currency marker
   if (amount === null) {
     const currencySuffixPattern =
-      '(?:rs\\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)';
+      '(?:rs\\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)';
     const tokens = remaining.split(/\s+/);
     for (let i = 0; i < tokens.length; i++) {
       const cleanCurr = tokens[i].replace(/[.,!?]+$/g, '');
@@ -662,7 +662,7 @@ function cleanExpenseTitle(text) {
     .replace(/^(?:naan\s+|enakku\s+)/i, '')
     .replace(/^(?:my|the|a|an|some|on|for|to)\s+/i, '')
     .replace(/\b(?:rs\.?|rupees?|inr|bucks|roobai|rooba|rubai|ruba|rupai|rupay|₹|kudichen|kudichan|kudichaen|sapten|saapten|saappitten|saptaen|vaanginen|vaangunen|vanginen|vangunen|koduthen|kuduthen|kattinen|potten|aachu|achu|eduthen)\b/gi, ' ')
-    .replace(/(?:^|\s)(?:நான்|எனக்கு|குடிச்சேன்|குடித்தேன்|சாப்பிட்டேன்|வாங்கினேன்|வாங்குனேன்|கொடுத்தேன்|கட்டினேன்|செலவு|செலவழித்தேன்|போட்டேன்|ஆச்சு|ஆயிடுச்சு|வந்தது|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/gu, ' ')
+    .replace(/(?:^|\s)(?:நான்|எனக்கு|குடிச்சேன்|குடித்தேன்|சாப்பிட்டேன்|வாங்கினேன்|வாங்குனேன்|கொடுத்தேன்|கட்டினேன்|செலவு|செலவழித்தேன்|போட்டேன்|ஆச்சு|ஆயிடுச்சு|வந்தது|ஐ|டிராங்க்|பாட்|பெய்ட்|ஃபார்|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூபீஸ்|ரூஸ்|ஆர்எஸ்|ரூ)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/\b(?:for|on|at|of)\s*$/i, '')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
 

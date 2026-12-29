@@ -95,6 +95,12 @@ describe('Voice & Natural Language Parsers', () => {
     assert.equal(wakeTrailing.ok, true);
     assert.equal(wakeTrailing.title, 'Tea');
     assert.equal(wakeTrailing.amount, 10);
+
+    const tamilPhonetic = parseExpenseText('ஐ டிராங்க் டீ ஃபார் 10 ஆர்எஸ்', refDate);
+    assert.equal(tamilPhonetic.ok, true);
+    assert.equal(tamilPhonetic.title, 'டீ');
+    assert.equal(tamilPhonetic.amount, 10);
+    assert.equal(tamilPhonetic.category, 'Food & Drinks');
   });
 
   it('parses Tamil script and Tanglish health phrases', () => {
