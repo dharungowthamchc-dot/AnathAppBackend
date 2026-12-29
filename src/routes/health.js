@@ -6,16 +6,18 @@ import {
   isValidDateString,
   normalizeDate
 } from '../dateUtils.js';
-import { parseHealthText } from '../parser.js';
+import { parseBestHealthCandidate, parseHealthText } from '../parser.js';
 
 export function createHealthRouter(db) {
   const router = Router();
 
   // Preview natural language / voice parsing without saving
   router.post('/parse', (req, res) => {
-    const { text, transcript, reference_date } = req.body || {};
+    const { text, transcript, alternatives, reference_date } = req.body || {};
     const input = transcript ?? text ?? '';
-    const parsed = parseHealthText(input, normalizeDate(reference_date));
+    const parsed = Array.isArray(alternatives)
+      ? parseBestHealthCandidate(input, alternatives, normalizeDate(reference_date))
+      : parseHealthText(input, normalizeDate(reference_date));
     res.json(parsed);
   });
 
@@ -134,7 +136,9 @@ export function createHealthRouter(db) {
 
     const naturalText = body.transcript ?? body.text;
     if (typeof naturalText === 'string' && naturalText.trim() && !title) {
-      const parsed = parseHealthText(naturalText, referenceDate);
+      const parsed = Array.isArray(body.alternatives)
+        ? parseBestHealthCandidate(naturalText, body.alternatives, referenceDate)
+        : parseHealthText(naturalText, referenceDate);
       if (!parsed.ok) {
         return res.status(400).json({
           error: parsed.reason || 'Could not understand health entry.',

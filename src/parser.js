@@ -1,6 +1,6 @@
 import { getLocalToday, isValidDateString, shiftDate } from './dateUtils.js';
 
-const NUMBER_WORDS = {
+const ENGLISH_NUMBER_WORDS = {
   zero: 0,
   one: 1,
   two: 2,
@@ -31,11 +31,64 @@ const NUMBER_WORDS = {
   ninety: 90
 };
 
-const SCALE_WORDS = {
+const ENGLISH_SCALE_WORDS = {
   hundred: 100,
   thousand: 1000,
   lakh: 100000,
   lac: 100000
+};
+
+// Tamil & Tanglish number words (both formal and colloquial spoken forms)
+const TAMIL_NUMBER_WORDS = {
+  // 1 - 10
+  'ஒன்று': 1, 'ஒன்னு': 1, 'ஒரு': 1, 'onnu': 1, 'ondru': 1,
+  'இரண்டு': 2, 'ரெண்டு': 2, 'rendu': 2, 'irandu': 2,
+  'மூன்று': 3, 'மூணு': 3, 'moonu': 3, 'moondru': 3,
+  'நான்கு': 4, 'நாலு': 4, 'naalu': 4, 'naangu': 4,
+  'ஐந்து': 5, 'அஞ்சு': 5, 'anju': 5, 'ainthu': 5,
+  'ஆறு': 6, 'aaru': 6,
+  'ஏழு': 7, 'ezhu': 7, 'aelu': 7,
+  'எட்டு': 8, 'ettu': 8,
+  'ஒன்பது': 9, 'onbathu': 9, 'ombathu': 9,
+  'பத்து': 10, 'pathu': 10,
+  // 11 - 19
+  'பதினொன்று': 11, 'பதினொன்னு': 11, 'pathinonnu': 11,
+  'பன்னிரண்டு': 12, 'பன்னெண்டு': 12, 'pannendu': 12,
+  'பதிமூன்று': 13, 'பதிமூணு': 13, 'pathimoonu': 13,
+  'பதிநான்கு': 14, 'பதினாலு': 14, 'pathinaalu': 14,
+  'பதினைந்து': 15, 'பதினஞ்சு': 15, 'pathinanju': 15,
+  'பதினாறு': 16, 'pathinaaru': 16,
+  'பதினேழு': 17, 'pathinezhu': 17,
+  'பதினெட்டு': 18, 'pathinettu': 18,
+  'பத்தொன்பது': 19, 'pathonbathu': 19,
+  // Tens & connecting stems
+  'இருபது': 20, 'இருவது': 20, 'இருபத்தி': 20, 'இருபத்து': 20, 'இருவத்தி': 20,
+  'iruvathu': 20, 'irupathu': 20, 'iruvathi': 20,
+  'முப்பது': 30, 'முப்பத்தி': 30, 'முப்பத்து': 30, 'muppathu': 30, 'muppathi': 30,
+  'நாற்பது': 40, 'நாப்பது': 40, 'நாற்பத்தி': 40, 'நாப்பத்தி': 40, 'நாப்பத்து': 40,
+  'naapathu': 40, 'naarpathu': 40, 'naapathi': 40,
+  'ஐம்பது': 50, 'அம்பது': 50, 'ஐம்பத்தி': 50, 'அம்பத்தி': 50, 'அம்பத்து': 50,
+  'aimbathu': 50, 'ambathu': 50, 'ambathi': 50,
+  'அறுபது': 60, 'அருவது': 60, 'அறுபத்தி': 60, 'அருவத்தி': 60, 'aruvathu': 60,
+  'எழுபது': 70, 'எழுபத்தி': 70, 'எழுவத்தி': 70, 'ezhuvathu': 70,
+  'எண்பது': 80, 'எம்பது': 80, 'எண்பத்தி': 80, 'எம்பத்தி': 80, 'enbathu': 80, 'embathu': 80,
+  'தொண்ணூறு': 90, 'தொண்ணூத்தி': 90, 'தொண்ணூற்று': 90, 'thonnooru': 90,
+  // Compound hundreds
+  'இருநூறு': 200, 'இருநூத்தி': 200, 'இருநூற்று': 200, 'iranooru': 200,
+  'முன்னூறு': 300, 'முன்னூத்தி': 300, 'முன்னூற்று': 300, 'munnooru': 300,
+  'நானூறு': 400, 'நானூத்தி': 400, 'நானூற்று': 400, 'naanooru': 400,
+  'ஐந்நூறு': 500, 'அஞ்நூறு': 500, 'ஐநூறு': 500, 'ஐந்நூத்தி': 500, 'அஞ்நூத்தி': 500, 'ainooru': 500,
+  'அறுநூறு': 600, 'அறுநூத்தி': 600, 'arunooru': 600,
+  'எழுநூறு': 700, 'எழுநூத்தி': 700, 'ezhunooru': 700,
+  'எண்ணூறு': 800, 'எண்ணூத்தி': 800, 'ennooru': 800,
+  'தொள்ளாயிரம்': 900, 'தொள்ளாயிரத்தி': 900, 'thollayiram': 900,
+  'ரெண்டாயிரம்': 2000, 'இரண்டாயிரம்': 2000, 'rendayiram': 2000,
+  'ஐயாயிரம்': 5000, 'அய்யாயிரம்': 5000
+};
+
+const TAMIL_SCALE_WORDS = {
+  'நூறு': 100, 'நூத்தி': 100, 'நூற்று': 100, 'nooru': 100, 'noothi': 100,
+  'ஆயிரம்': 1000, 'ஆயிரத்தி': 1000, 'ஆயிரத்து': 1000, 'aayiram': 1000, 'aayirathi': 1000
 };
 
 const EXPENSE_CATEGORY_RULES = [
@@ -47,7 +100,9 @@ const EXPENSE_CATEGORY_RULES = [
       'biryani', 'dosa', 'idli', 'vada', 'samosa', 'puff', 'cake', 'biscuit',
       'pizza', 'burger', 'sandwich', 'noodles', 'food', 'restaurant', 'cafe',
       'hotel', 'canteen', 'bakery', 'zomato', 'swiggy', 'drank', 'ate', 'eaten',
-      'water bottle', 'cool drink', 'soda', 'ice cream', 'sweets'
+      'water bottle', 'cool drink', 'soda', 'ice cream', 'sweets', 'sapadu', 'sapten', 'kudichen',
+      'டீ', 'தேநீர்', 'காபி', 'ஜூஸ்', 'சாப்பாடு', 'டிபன்', 'இட்லி', 'தோசை', 'வடை',
+      'பூரி', 'பொங்கல்', 'பிரியாணி', 'சாதம்', 'சமோசா', 'ஹோட்டல்', 'கேன்டீன்', 'பஜ்ஜி', 'போண்டா'
     ]
   },
   {
@@ -58,7 +113,9 @@ const EXPENSE_CATEGORY_RULES = [
       'tomato', 'onion', 'potato', 'fruit', 'fruits', 'apple', 'banana',
       'rice', 'atta', 'flour', 'dal', 'oil', 'sugar', 'salt', 'spices',
       'grocery', 'groceries', 'kirana', 'supermarket', 'ration', 'bigbasket',
-      'blinkit', 'zepto', 'instamart'
+      'blinkit', 'zepto', 'instamart', 'paal', 'kaikari', 'meen', 'muttai',
+      'பால்', 'தயிர்', 'முட்டை', 'மீன்', 'சிக்கன்', 'மட்டன்', 'காய்கறி', 'பழம்',
+      'அரிசி', 'பருப்பு', 'எண்ணெய்', 'சர்க்கரை', 'மளிகை', 'வெங்காயம்', 'தக்காளி'
     ]
   },
   {
@@ -66,7 +123,8 @@ const EXPENSE_CATEGORY_RULES = [
     keywords: [
       'auto', 'rickshaw', 'uber', 'ola', 'rapido', 'cab', 'taxi', 'bus',
       'metro', 'train', 'flight', 'ticket', 'petrol', 'diesel', 'fuel', 'gas',
-      'parking', 'toll', 'commute', 'travel', 'fare', 'ride'
+      'parking', 'toll', 'commute', 'travel', 'fare', 'ride',
+      'ஆட்டோ', 'பஸ்', 'பேருந்து', 'ரயில்', 'மெட்ரோ', 'டாக்ஸி', 'கேப்', 'பெட்ரோல்', 'டீசல்', 'டிக்கெட்', 'பார்க்கிங்'
     ]
   },
   {
@@ -74,7 +132,8 @@ const EXPENSE_CATEGORY_RULES = [
     keywords: [
       'bill', 'electricity', 'power', 'current', 'wifi', 'internet', 'broadband',
       'recharge', 'mobile', 'phone', 'dth', 'water bill', 'rent', 'maintenance',
-      'emi', 'subscription', 'cylinder', 'lpg'
+      'emi', 'subscription', 'cylinder', 'lpg',
+      'கரண்ட்', 'மின்சாரம்', 'பில்', 'ரீசார்ஜ்', 'வைஃபை', 'இன்டர்நெட்', 'வாடகை', 'சிலிண்டர்', 'கேஸ்'
     ]
   },
   {
@@ -82,7 +141,8 @@ const EXPENSE_CATEGORY_RULES = [
     keywords: [
       'medicine', 'medicines', 'tablet', 'tablets', 'pill', 'syrup', 'pharmacy',
       'medical', 'doctor', 'clinic', 'hospital', 'checkup', 'lab', 'scan',
-      'vitamin', 'protein', 'supplement', 'bandage'
+      'vitamin', 'protein', 'supplement', 'bandage', 'marunthu', 'mathirai',
+      'மருந்து', 'மாத்திரை', 'டாக்டர்', 'மருத்துவமனை', 'ஆஸ்பத்திரி', 'மெடிக்கல்'
     ]
   },
   {
@@ -90,14 +150,16 @@ const EXPENSE_CATEGORY_RULES = [
     keywords: [
       'shirt', 'pant', 'jeans', 'dress', 'shoes', 'slipper', 'clothes', 'bag',
       'watch', 'amazon', 'flipkart', 'myntra', 'shopping', 'gift', 'book',
-      'stationery', 'pen', 'charger', 'earphones'
+      'stationery', 'pen', 'charger', 'earphones',
+      'துணி', 'சட்டை', 'செருப்பு', 'ஷூ', 'புத்தகம்', 'பேனா', 'பரிசு'
     ]
   },
   {
     category: 'Entertainment',
     keywords: [
       'movie', 'cinema', 'theatre', 'netflix', 'prime', 'hotstar', 'spotify',
-      'game', 'outing', 'park', 'concert', 'event'
+      'game', 'outing', 'park', 'concert', 'event', 'padam',
+      'சினிமா', 'படம்', 'தியேட்டர்'
     ]
   }
 ];
@@ -119,10 +181,10 @@ const MONTHS = {
 
 export function wordsToNumber(phrase) {
   const tokens = phrase
-    .toLowerCase()
-    .replace(/[^a-z\s-]/g, ' ')
+    .replace(/[.,!?'"():;]/g, ' ')
     .replace(/-/g, ' ')
     .split(/\s+/)
+    .map((t) => t.toLowerCase())
     .filter((t) => t && t !== 'and');
 
   if (tokens.length === 0) return null;
@@ -132,12 +194,24 @@ export function wordsToNumber(phrase) {
   let matchedAny = false;
 
   for (const token of tokens) {
-    if (token in NUMBER_WORDS) {
-      current += NUMBER_WORDS[token];
+    if (token in ENGLISH_NUMBER_WORDS) {
+      current += ENGLISH_NUMBER_WORDS[token];
       matchedAny = true;
-    } else if (token in SCALE_WORDS) {
+    } else if (token in ENGLISH_SCALE_WORDS) {
       matchedAny = true;
-      const scale = SCALE_WORDS[token];
+      const scale = ENGLISH_SCALE_WORDS[token];
+      if (current === 0) current = 1;
+      current *= scale;
+      if (scale >= 1000) {
+        total += current;
+        current = 0;
+      }
+    } else if (token in TAMIL_NUMBER_WORDS) {
+      current += TAMIL_NUMBER_WORDS[token];
+      matchedAny = true;
+    } else if (token in TAMIL_SCALE_WORDS) {
+      matchedAny = true;
+      const scale = TAMIL_SCALE_WORDS[token];
       if (current === 0) current = 1;
       current *= scale;
       if (scale >= 1000) {
@@ -155,14 +229,13 @@ export function wordsToNumber(phrase) {
 }
 
 /**
- * Extracts explicit or relative date mentions from spoken/typed text
+ * Extracts explicit or relative date mentions (English, Tamil, Tanglish)
  * and returns { date, cleanedText }.
  */
 export function extractDateFromText(text, referenceDate = getLocalToday()) {
   let cleaned = text;
   let date = isValidDateString(referenceDate) ? referenceDate : getLocalToday();
 
-  // Explicit YYYY-MM-DD
   const isoMatch = cleaned.match(/\b(?:on\s+)?(\d{4}-\d{2}-\d{2})\b/i);
   if (isoMatch && isValidDateString(isoMatch[1])) {
     date = isoMatch[1];
@@ -170,7 +243,6 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
 
-  // DD/MM/YYYY or DD-MM-YYYY
   const dmyMatch = cleaned.match(/\b(?:on\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b/i);
   if (dmyMatch) {
     const candidate = `${dmyMatch[3]}-${String(Number(dmyMatch[2])).padStart(2, '0')}-${String(Number(dmyMatch[1])).padStart(2, '0')}`;
@@ -181,13 +253,21 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
     }
   }
 
-  // Relative phrases
-  if (/\bday\s+before\s+yesterday\b/i.test(cleaned)) {
+  // Day before yesterday (English / Tamil / Tanglish)
+  if (
+    /\bday\s+before\s+yesterday\b/i.test(cleaned) ||
+    /\bmunthanethu\b/i.test(cleaned) ||
+    /(?:^|\s)(?:முந்தாநேத்து|முந்தா\s*நாள்)(?=$|\s|[.,!?])/u.test(cleaned)
+  ) {
     date = shiftDate(date, -2);
-    cleaned = cleaned.replace(/\b(?:on\s+)?day\s+before\s+yesterday\b/gi, ' ');
+    cleaned = cleaned
+      .replace(/\b(?:on\s+)?day\s+before\s+yesterday\b/gi, ' ')
+      .replace(/\bmunthanethu\b/gi, ' ')
+      .replace(/(?:^|\s)(?:முந்தாநேத்து|முந்தா\s*நாள்)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
 
+  // N days ago
   const daysAgoMatch = cleaned.match(/\b(\d+)\s+days?\s+ago\b/i);
   if (daysAgoMatch) {
     const days = Number(daysAgoMatch[1]);
@@ -198,18 +278,44 @@ export function extractDateFromText(text, referenceDate = getLocalToday()) {
     }
   }
 
-  if (/\byesterday\b/i.test(cleaned)) {
+  const tamilDaysAgo = cleaned.match(/(\d+)\s*(?:நாள்|நாளுக்கு|நாட்கள்)\s*(?:முன்|முன்னாடி)/u);
+  if (tamilDaysAgo) {
+    const days = Number(tamilDaysAgo[1]);
+    if (days >= 0 && days <= 365) {
+      date = shiftDate(date, -days);
+      cleaned = cleaned.replace(tamilDaysAgo[0], ' ');
+      return { date, cleanedText: normalizeWhitespace(cleaned) };
+    }
+  }
+
+  // Yesterday (English / Tamil / Tanglish)
+  if (
+    /\byesterday\b/i.test(cleaned) ||
+    /\bnethu\b/i.test(cleaned) ||
+    /(?:^|\s)(?:நேற்று|நேத்து)(?=$|\s|[.,!?])/u.test(cleaned)
+  ) {
     date = shiftDate(date, -1);
-    cleaned = cleaned.replace(/\b(?:on\s+)?yesterday\b/gi, ' ');
+    cleaned = cleaned
+      .replace(/\b(?:on\s+)?yesterday\b/gi, ' ')
+      .replace(/\bnethu\b/gi, ' ')
+      .replace(/(?:^|\s)(?:நேற்று|நேத்து)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
 
-  if (/\btoday\b/i.test(cleaned)) {
-    cleaned = cleaned.replace(/\b(?:on\s+|for\s+)?today(?:'s)?\b/gi, ' ');
+  // Today (English / Tamil / Tanglish)
+  if (
+    /\btoday\b/i.test(cleaned) ||
+    /\b(?:iniku|inniku|indru)\b/i.test(cleaned) ||
+    /(?:^|\s)(?:இன்று|இன்னைக்கு|இன்னிக்கு|இன்றைக்கு)(?=$|\s|[.,!?])/u.test(cleaned)
+  ) {
+    cleaned = cleaned
+      .replace(/\b(?:on\s+|for\s+)?today(?:'s)?\b/gi, ' ')
+      .replace(/\b(?:iniku|inniku|indru)\b/gi, ' ')
+      .replace(/(?:^|\s)(?:இன்று|இன்னைக்கு|இன்னிக்கு|இன்றைக்கு)(?=$|\s|[.,!?])/gu, ' ');
     return { date, cleanedText: normalizeWhitespace(cleaned) };
   }
 
-  // "on 28 dec" or "28 december" or "dec 28"
+  // "on 28 dec" / "dec 28"
   const monthNames = Object.keys(MONTHS).join('|');
   const dayMonthRegex = new RegExp(`\\b(?:on\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(${monthNames})(?:\\s+(\\d{4}))?\\b`, 'i');
   const dmMatch = cleaned.match(dayMonthRegex);
@@ -246,8 +352,12 @@ export function inferExpenseCategory(text) {
   const lower = text.toLowerCase();
   for (const rule of EXPENSE_CATEGORY_RULES) {
     for (const kw of rule.keywords) {
+      const hasTamil = /[\u0B80-\u0BFF]/.test(kw);
       const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      if (new RegExp(`\\b${escaped}\\b`, 'i').test(lower)) {
+      const regex = hasTamil
+        ? new RegExp(`(?:^|\\s)${escaped}(?:க்கு|வுக்கு|உக்கு|ல|ம்)?(?=$|\\s|[.,!?])`, 'u')
+        : new RegExp(`\\b${escaped}\\b`, 'i');
+      if (regex.test(lower)) {
         return rule.category;
       }
     }
@@ -256,11 +366,53 @@ export function inferExpenseCategory(text) {
 }
 
 /**
- * Parses spoken or typed expense text such as:
- * - "I drank tea for 10 rs"
- * - "paid 45 rupees for auto yesterday"
- * - "coffee 25"
- * - "spent two hundred on groceries"
+ * Evaluates primary text + alternative ASR transcripts and returns the strongest expense parse.
+ */
+export function parseBestExpenseCandidate(primaryText, alternatives = [], referenceDate = getLocalToday()) {
+  const candidates = dedupeStrings([primaryText, ...(Array.isArray(alternatives) ? alternatives : [])]);
+  let best = parseExpenseText(candidates[0] || '', referenceDate);
+
+  if (!best.ok && candidates.length > 1) {
+    for (let i = 1; i < candidates.length; i++) {
+      const altParsed = parseExpenseText(candidates[i], referenceDate);
+      if (altParsed.ok) {
+        best = altParsed;
+        break;
+      }
+    }
+  }
+
+  return {
+    ...best,
+    candidates
+  };
+}
+
+/**
+ * Evaluates primary text + alternative ASR transcripts and returns the strongest health parse.
+ */
+export function parseBestHealthCandidate(primaryText, alternatives = [], referenceDate = getLocalToday()) {
+  const candidates = dedupeStrings([primaryText, ...(Array.isArray(alternatives) ? alternatives : [])]);
+  const firstParsed = parseHealthText(candidates[0] || '', referenceDate);
+
+  // If primary failed or fell back to generic while an alternative matches a specific category
+  if ((!firstParsed.ok || firstParsed.category === 'Meal') && candidates.length > 1 && !firstParsed.ok) {
+    for (let i = 1; i < candidates.length; i++) {
+      const altParsed = parseHealthText(candidates[i], referenceDate);
+      if (altParsed.ok) {
+        return { ...altParsed, candidates };
+      }
+    }
+  }
+
+  return {
+    ...firstParsed,
+    candidates
+  };
+}
+
+/**
+ * Parses spoken or typed expense text in English, Tamil, or Tanglish.
  */
 export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
   const original = normalizeWhitespace(String(rawText || ''));
@@ -277,50 +429,68 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     };
   }
 
-  const { date, cleanedText: dateStripped } = extractDateFromText(original, referenceDate);
+  // Normalize glued currency/digits like "10rs" -> "10 rs", "₹10" -> "₹ 10", "10ரூபாய்" -> "10 ரூபாய்"
+  const preNormalized = original
+    .replace(/(\d)(rs\.?|rupees?|inr|bucks|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)\b/gi, '$1 $2')
+    .replace(/(\d)(ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)/gu, '$1 $2')
+    .replace(/₹\s*(\d)/g, '₹ $1')
+    .replace(/(\d+)\s*\/-/g, '$1 /-');
+
+  const { date, cleanedText: dateStripped } = extractDateFromText(preNormalized, referenceDate);
 
   let amount = null;
   let remaining = dateStripped;
 
-  // Pattern 1: Number with explicit currency suffix ("10 rs", "10/-", "10 rupees", "10 inr", "10 bucks")
-  const suffixCurrencyMatch = remaining.match(
-    /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|₹))\b/i
-  ) || remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*\/-/i);
+  // Pattern 1: Number with explicit English/Tamil/Tanglish currency suffix
+  const suffixCurrencyMatch =
+    remaining.match(
+      /(?:(?:for|of|at|worth|cost|around|about)\s+)?(\d+(?:[.,]\d{1,2})?)\s*(?:\/-|\s*(?:rs\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|₹))/i
+    ) ||
+    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/u) ||
+    remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*\/-/i);
 
   if (suffixCurrencyMatch) {
     amount = parseAmountValue(suffixCurrencyMatch[1]);
     remaining = remaining.replace(suffixCurrencyMatch[0], ' ');
   }
 
-  // Pattern 2: Currency prefix ("₹10", "Rs 10", "Rs. 10.50", "INR 50")
+  // Pattern 2: Currency prefix ("₹ 10", "Rs 10", "ரூ. 10")
   if (amount === null) {
-    const prefixCurrencyMatch = remaining.match(
-      /(?:(?:for|of|paid|spent)\s+)?(?:₹|rs\.?|rupees?|inr)\s*(\d+(?:[.,]\d{1,2})?)\b/i
-    );
+    const prefixCurrencyMatch =
+      remaining.match(/(?:(?:for|of|paid|spent)\s+)?(?:₹|rs\.?|rupees?|inr)\s*(\d+(?:[.,]\d{1,2})?)\b/i) ||
+      remaining.match(/(?:ரூபாய்|ரூபா|ரூ\.?)\s*(\d+(?:[.,]\d{1,2})?)/u);
     if (prefixCurrencyMatch) {
       amount = parseAmountValue(prefixCurrencyMatch[1]);
       remaining = remaining.replace(prefixCurrencyMatch[0], ' ');
     }
   }
 
-  // Pattern 3: Word-number with currency ("ten rupees", "for twenty rs", "spent fifty on ...")
+  // Pattern 3: Word-number (English, Tamil, or Tanglish) before currency marker
   if (amount === null) {
-    const wordSeq = '[a-z-]+(?:\\s+(?:and\\s+)?[a-z-]+){0,4}';
-    const wordCurrencyRegex = new RegExp(
-      `(?:(?:for|of|spent|paid)\\s+)?(${wordSeq})\\s+(?:rs\\.?|rupees?|inr|bucks)\\b`,
-      'i'
-    );
-    const wordMatch = remaining.match(wordCurrencyRegex);
-    if (wordMatch) {
-      const parsedWordNum = wordsToNumber(wordMatch[1]);
-      if (parsedWordNum !== null) {
-        amount = parsedWordNum;
-        remaining = remaining.replace(wordMatch[0], ' ');
+    const currencySuffixPattern =
+      '(?:rs\\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)';
+    const tokens = remaining.split(/\s+/);
+    for (let i = 0; i < tokens.length; i++) {
+      const cleanCurr = tokens[i].replace(/[.,!?]+$/g, '');
+      if (new RegExp(`^${currencySuffixPattern}$`, 'iu').test(cleanCurr)) {
+        // Look back up to 5 words for a contiguous number phrase
+        for (let len = Math.min(5, i); len >= 1; len--) {
+          const slice = tokens.slice(i - len, i).join(' ');
+          const parsedWordNum = wordsToNumber(slice);
+          if (parsedWordNum !== null) {
+            amount = parsedWordNum;
+            const before = tokens.slice(0, i - len);
+            const after = tokens.slice(i + 1);
+            remaining = [...before, ...after].join(' ');
+            break;
+          }
+        }
+        if (amount !== null) break;
       }
     }
   }
 
-  // Pattern 4: "for 10", "spent 50", "paid 120" (numeric without currency word)
+  // Pattern 4: "for 10", "spent 50", "paid 120"
   if (amount === null) {
     const verbAmountMatch = remaining.match(
       /\b(?:for|spent|paid|cost|worth|of)\s+(\d+(?:[.,]\d{1,2})?)\b/i
@@ -331,7 +501,7 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 5: Word-number right after spent/paid/for ("spent fifty on lunch", "tea for ten")
+  // Pattern 5: Word-number right after spent/paid/for ("spent fifty on lunch")
   if (amount === null) {
     const wordSeq = '[a-z-]+(?:\\s+(?:and\\s+)?[a-z-]+){0,3}';
     const verbWordMatch = remaining.match(
@@ -346,14 +516,14 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     }
   }
 
-  // Pattern 6: Trailing or standalone number fallback ("tea 10", "10 tea")
+  // Pattern 6: Trailing or standalone number fallback ("tea 10", "டீ 10")
   if (amount === null) {
-    const trailingNumberMatch = remaining.match(/\b(\d+(?:[.,]\d{1,2})?)\b\s*$/);
+    const trailingNumberMatch = remaining.match(/(\d+(?:[.,]\d{1,2})?)\s*$/);
     if (trailingNumberMatch) {
       amount = parseAmountValue(trailingNumberMatch[1]);
       remaining = remaining.replace(trailingNumberMatch[0], ' ');
     } else {
-      const anyNumberMatch = remaining.match(/\b(\d+(?:[.,]\d{1,2})?)\b/);
+      const anyNumberMatch = remaining.match(/(\d+(?:[.,]\d{1,2})?)/);
       if (anyNumberMatch) {
         amount = parseAmountValue(anyNumberMatch[1]);
         remaining = remaining.replace(anyNumberMatch[0], ' ');
@@ -376,17 +546,13 @@ export function parseExpenseText(rawText, referenceDate = getLocalToday()) {
     reason: ok
       ? ''
       : amount === null
-        ? 'Could not detect an expense amount (for example, try "I drank tea for 10 rs").'
+        ? 'Could not detect an expense amount (try "I drank tea for 10 rs" or "டீ 10 ரூபாய்").'
         : 'Could not detect the expense item.'
   };
 }
 
 /**
- * Parses spoken or typed health log text such as:
- * - "I eaten fish today"
- * - "I ate 2 boiled eggs for breakfast yesterday"
- * - "drank 2 liters of water today"
- * - "walked 30 minutes"
+ * Parses spoken or typed health log text in English, Tamil, or Tanglish.
  */
 export function parseHealthText(rawText, referenceDate = getLocalToday()) {
   const original = normalizeWhitespace(String(rawText || ''));
@@ -407,13 +573,25 @@ export function parseHealthText(rawText, referenceDate = getLocalToday()) {
   const { date, cleanedText: dateStripped } = extractDateFromText(original, referenceDate);
   let remaining = dateStripped;
 
-  // Detect meal slot
+  // Detect meal slot (English, Tamil, Tanglish)
   let mealType = 'General';
   const mealMatches = [
-    { slot: 'Breakfast', regex: /\b(?:for|in|at)?\s*(?:my\s+)?breakfast\b/i },
-    { slot: 'Lunch', regex: /\b(?:for|in|at)?\s*(?:my\s+)?lunch\b/i },
-    { slot: 'Dinner', regex: /\b(?:for|in|at)?\s*(?:my\s+)?dinner\b/i },
-    { slot: 'Snack', regex: /\b(?:for|as)?\s*(?:evening\s+|morning\s+)?snacks?\b/i }
+    {
+      slot: 'Breakfast',
+      regex: /\b(?:for|in|at)?\s*(?:my\s+)?breakfast\b|\bkalaila\b|(?:^|\s)(?:காலை|காலையில்|காலைல|டிபன்|காலை\s*டிபன்)(?=$|\s|[.,!?])/iu
+    },
+    {
+      slot: 'Lunch',
+      regex: /\b(?:for|in|at)?\s*(?:my\s+)?lunch\b|\bmathiyam\b|(?:^|\s)(?:மதியம்|மதிய|மதிய\s*சாப்பாடு)(?=$|\s|[.,!?])/iu
+    },
+    {
+      slot: 'Dinner',
+      regex: /\b(?:for|in|at)?\s*(?:my\s+)?dinner\b|\b(?:night|rathiri)\b|(?:^|\s)(?:இரவு|ராத்திரி|நைட்)(?=$|\s|[.,!?])/iu
+    },
+    {
+      slot: 'Snack',
+      regex: /\b(?:for|as)?\s*(?:evening\s+|morning\s+)?snacks?\b|(?:^|\s)(?:மாலை|ஸ்நாக்ஸ்|சிற்றுண்டி)(?=$|\s|[.,!?])/iu
+    }
   ];
 
   for (const m of mealMatches) {
@@ -426,34 +604,38 @@ export function parseHealthText(rawText, referenceDate = getLocalToday()) {
 
   const lower = original.toLowerCase();
 
-  // Detect category
+  // Detect category (English, Tamil, Tanglish)
   let category = 'Meal';
-  if (/\b(water|hydrated|hydration|electrolyte|ors|liters?|litres?|glasses?\s+of\s+water)\b/i.test(lower)) {
+  if (
+    /\b(water|hydrated|hydration|electrolyte|ors|liters?|litres?|glasses?\s+of\s+water|thanni)\b/i.test(lower) ||
+    /(?:தண்ணீர்|தண்ணி|நீர்)/u.test(original)
+  ) {
     category = 'Hydration';
   } else if (
-    /\b(walk|walked|walking|run|ran|running|jog|jogged|gym|workout|exercise|exercised|yoga|cycle|cycling|swim|swimming|steps|km|pushups?|squats?|stretch)\b/i.test(
-      lower
-    )
+    /\b(walk|walked|walking|run|ran|running|jog|jogged|gym|workout|exercise|exercised|yoga|cycle|cycling|swim|swimming|steps|km|pushups?|squats?|stretch)\b/i.test(lower) ||
+    /(?:நடந்தேன்|நடைபயிற்சி|வாக்கிங்|ஓடினேன்|உடற்பயிற்சி|யோகா|ஜிம்)/u.test(original)
   ) {
     category = 'Exercise';
   } else if (
-    /\b(sleep|slept|nap|tablet|medicine|pill|vitamin|supplement|bp|blood\s*pressure|sugar|glucose|weight|kg|headache|fever|cold|meditate|meditation)\b/i.test(
-      lower
-    )
+    /\b(sleep|slept|nap|tablet|medicine|pill|vitamin|supplement|bp|blood\s*pressure|sugar|glucose|weight|kg|headache|fever|cold|meditate|meditation|thookam|mathirai)\b/i.test(lower) ||
+    /(?:தூங்கினேன்|தூக்கம்|மாத்திரை|மருந்து|தலைவலி|காய்ச்சல்|சளி|எடை)/u.test(original)
   ) {
     category = 'Wellness';
   }
 
-  // Extract optional quantity metric
+  // Extract optional quantity metric (English or Tamil units)
   let quantity = '';
-  const qtyMatch = dateStripped.match(
-    /\b(\d+(?:\.\d+)?\s*(?:glasses?|cups?|bowls?|plates?|pieces?|slices?|liters?|litres?|l|ml|g|grams?|kg|mins?|minutes?|hours?|hrs?|km|steps|tablets?|pills?))\b/i
-  );
+  const qtyMatch =
+    dateStripped.match(
+      /\b(\d+(?:\.\d+)?\s*(?:glasses?|cups?|bowls?|plates?|pieces?|slices?|liters?|litres?|l|ml|g|grams?|kg|mins?|minutes?|hours?|hrs?|km|steps|tablets?|pills?))\b/i
+    ) ||
+    dateStripped.match(
+      /(\d+(?:\.\d+)?\s*(?:லிட்டர்|கிளாஸ்|டம்ளர்|கப்|நிமிஷம்|நிமிடம்|மணி\s*நேரம்|கிலோ|கிராம்|மாத்திரை))/u
+    );
   if (qtyMatch) {
     quantity = normalizeWhitespace(qtyMatch[1]);
   }
 
-  // Clean title
   let title = cleanHealthTitle(remaining, category);
   if (!title) {
     title = cleanHealthTitle(dateStripped, category) || capitalizeFirst(original);
@@ -475,10 +657,24 @@ export function parseHealthText(rawText, referenceDate = getLocalToday()) {
 function cleanExpenseTitle(text) {
   let cleaned = normalizeWhitespace(text)
     .replace(/^(?:i\s+)?(?:have\s+|had\s+)?(?:just\s+)?(?:drank|drink|ate|eaten|eat|bought|buy|spent|spend|paid|pay|ordered|order|got|took|take|used)\s+/i, '')
+    .replace(/^(?:naan\s+|enakku\s+)/i, '')
     .replace(/^(?:my|the|a|an|some|on|for|to)\s+/i, '')
-    .replace(/\b(?:rs\.?|rupees?|inr|bucks|₹)\b/gi, ' ')
+    .replace(/\b(?:rs\.?|rupees?|inr|bucks|ruba|rooba|rubai|rupay|₹|kudichen|sapten|vaanginen|koduthen|kattinen|potten|aachu)\b/gi, ' ')
+    .replace(/(?:^|\s)(?:நான்|எனக்கு|குடிச்சேன்|குடித்தேன்|சாப்பிட்டேன்|வாங்கினேன்|வாங்குனேன்|கொடுத்தேன்|கட்டினேன்|செலவு|செலவழித்தேன்|போட்டேன்|ஆச்சு|ஆயிடுச்சு|வந்தது|ரூபாய்க்கு|ரூபாய்|ரூபா|ரூ)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/\b(?:for|on|at|of)\s*$/i, '')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
+
+  // Strip Tamil dative case suffixes like "டீக்கு" -> "டீ", "ஆட்டோவுக்கு" -> "ஆட்டோ"
+  cleaned = cleaned
+    .split(/\s+/)
+    .map((word) => {
+      if (/^[\u0B80-\u0BFF]+$/.test(word) && word.length > 3) {
+        if (word.endsWith('வுக்கு') && word.length > 6) return word.slice(0, -6);
+        if (word.endsWith('க்கு') && word.length > 4) return word.slice(0, -4);
+      }
+      return word;
+    })
+    .join(' ');
 
   cleaned = normalizeWhitespace(cleaned);
   return cleaned ? capitalizeFirst(cleaned) : '';
@@ -499,6 +695,8 @@ function cleanHealthTitle(text, category) {
   }
 
   cleaned = cleaned
+    .replace(/\b(?:naan|sapten|kudichen|ponen)\b/gi, ' ')
+    .replace(/(?:^|\s)(?:நான்|சாப்பிட்டேன்|சாப்டேன்|குடிச்சேன்|குடித்தேன்|போனேன்|பண்ணேன்)(?=$|\s|[.,!?])/gu, ' ')
     .replace(/^(?:the|some|a|an)\s+/i, '')
     .replace(/\b(?:on|for|at|in)\s*$/i, '')
     .replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
@@ -524,4 +722,20 @@ function capitalizeFirst(value) {
 
 function normalizeDateOrToday(referenceDate) {
   return isValidDateString(referenceDate) ? referenceDate : getLocalToday();
+}
+
+function dedupeStrings(arr) {
+  const seen = new Set();
+  const out = [];
+  for (const val of arr) {
+    if (typeof val !== 'string') continue;
+    const trimmed = normalizeWhitespace(val);
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(trimmed);
+    }
+  }
+  return out;
 }

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { createDatabase } from '../src/db.js';
-import { parseExpenseText, parseHealthText } from '../src/parser.js';
+import {
+  parseBestExpenseCandidate,
+  parseExpenseText,
+  parseHealthText
+} from '../src/parser.js';
 import { createApp } from '../src/server.js';
 
 describe('Voice & Natural Language Parsers', () => {
@@ -61,6 +65,67 @@ describe('Voice & Natural Language Parsers', () => {
     const walk = parseHealthText('walked 30 minutes today', refDate);
     assert.equal(walk.category, 'Exercise');
     assert.equal(walk.quantity, '30 minutes');
+  });
+
+  it('parses Tamil script and Tanglish expense phrases', () => {
+    const tamilTea = parseExpenseText('நான் டீ குடிச்சேன் 10 ரூபாய்', refDate);
+    assert.equal(tamilTea.ok, true);
+    assert.equal(tamilTea.title, 'டீ');
+    assert.equal(tamilTea.amount, 10);
+    assert.equal(tamilTea.category, 'Food & Drinks');
+
+    const tamilWordAmount = parseExpenseText('நேற்று ஆட்டோக்கு அம்பது ரூபா', refDate);
+    assert.equal(tamilWordAmount.ok, true);
+    assert.equal(tamilWordAmount.title, 'ஆட்டோ');
+    assert.equal(tamilWordAmount.amount, 50);
+    assert.equal(tamilWordAmount.category, 'Transport');
+    assert.equal(tamilWordAmount.expense_date, '2026-12-27');
+
+    const tamilCompound = parseExpenseText('இன்னைக்கு காபி இருபத்தி அஞ்சு ரூபாய்', refDate);
+    assert.equal(tamilCompound.ok, true);
+    assert.equal(tamilCompound.title, 'காபி');
+    assert.equal(tamilCompound.amount, 25);
+
+    const tanglish = parseExpenseText('tea kudichen pathu ruba', refDate);
+    assert.equal(tanglish.ok, true);
+    assert.equal(tanglish.title, 'Tea');
+    assert.equal(tanglish.amount, 10);
+  });
+
+  it('parses Tamil script and Tanglish health phrases', () => {
+    const tamilFish = parseHealthText('நான் இன்னைக்கு மீன் சாப்பிட்டேன்', refDate);
+    assert.equal(tamilFish.ok, true);
+    assert.equal(tamilFish.title, 'மீன்');
+    assert.equal(tamilFish.category, 'Meal');
+    assert.equal(tamilFish.entry_date, refDate);
+
+    const tamilBreakfast = parseHealthText('காலையில் 2 இட்லி சாப்பிட்டேன்', refDate);
+    assert.equal(tamilBreakfast.ok, true);
+    assert.equal(tamilBreakfast.meal_type, 'Breakfast');
+    assert.equal(tamilBreakfast.category, 'Meal');
+
+    const tamilWater = parseHealthText('3 லிட்டர் தண்ணி குடிச்சேன்', refDate);
+    assert.equal(tamilWater.category, 'Hydration');
+    assert.equal(tamilWater.quantity, '3 லிட்டர்');
+
+    const tamilWalk = parseHealthText('30 நிமிஷம் நடந்தேன்', refDate);
+    assert.equal(tamilWalk.category, 'Exercise');
+    assert.equal(tamilWalk.quantity, '30 நிமிஷம்');
+
+    const tanglishHealth = parseHealthText('iniku meen sapten', refDate);
+    assert.equal(tanglishHealth.ok, true);
+    assert.equal(tanglishHealth.title, 'Meen');
+  });
+
+  it('recovers from misheard top transcript using speech alternatives', () => {
+    const recovered = parseBestExpenseCandidate(
+      'I drank tea for tennis',
+      ['I drank tea for 10 rs', 'I drank T for 10'],
+      refDate
+    );
+    assert.equal(recovered.ok, true);
+    assert.equal(recovered.title, 'Tea');
+    assert.equal(recovered.amount, 10);
   });
 });
 
@@ -208,5 +273,30 @@ describe('Expenses & Health REST API', () => {
     });
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  });
+
+  it('accepts speech alternatives and Tamil voice input via REST API', async () => {
+    const expRes = await requestJson('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        text: 'I drank tea for tennis',
+        alternatives: ['I drank tea for 10 rs'],
+        reference_date: '2026-12-28'
+      })
+    });
+    assert.equal(expRes.status, 201);
+    assert.equal(expRes.data.title, 'Tea');
+    assert.equal(expRes.data.amount, 10);
+
+    const healthRes = await requestJson('/api/health', {
+      method: 'POST',
+      body: JSON.stringify({
+        text: 'நான் இன்னைக்கு மீன் சாப்பிட்டேன்',
+        reference_date: '2026-12-28'
+      })
+    });
+    assert.equal(healthRes.status, 201);
+    assert.equal(healthRes.data.title, 'மீன்');
+    assert.equal(healthRes.data.entry_date, '2026-12-28');
   });
 });

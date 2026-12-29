@@ -7,16 +7,18 @@ import {
   isValidDateString,
   normalizeDate
 } from '../dateUtils.js';
-import { inferExpenseCategory, parseExpenseText } from '../parser.js';
+import { inferExpenseCategory, parseBestExpenseCandidate, parseExpenseText } from '../parser.js';
 
 export function createExpenseRouter(db) {
   const router = Router();
 
   // Preview natural language / voice parsing without saving
   router.post('/parse', (req, res) => {
-    const { text, transcript, reference_date } = req.body || {};
+    const { text, transcript, alternatives, reference_date } = req.body || {};
     const input = transcript ?? text ?? '';
-    const parsed = parseExpenseText(input, normalizeDate(reference_date));
+    const parsed = Array.isArray(alternatives)
+      ? parseBestExpenseCandidate(input, alternatives, normalizeDate(reference_date))
+      : parseExpenseText(input, normalizeDate(reference_date));
     res.json(parsed);
   });
 
@@ -206,10 +208,12 @@ export function createExpenseRouter(db) {
     let rawTranscript = typeof body.raw_transcript === 'string' ? body.raw_transcript.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
 
-    // Support direct voice/text submission via { text } or { transcript }
+    // Support direct voice/text submission via { text } or { transcript } (+ optional alternatives)
     const naturalText = body.transcript ?? body.text;
     if (typeof naturalText === 'string' && naturalText.trim() && (!title || amount === null)) {
-      const parsed = parseExpenseText(naturalText, referenceDate);
+      const parsed = Array.isArray(body.alternatives)
+        ? parseBestExpenseCandidate(naturalText, body.alternatives, referenceDate)
+        : parseExpenseText(naturalText, referenceDate);
       if (!parsed.ok) {
         return res.status(400).json({
           error: parsed.reason || 'Could not understand expense from speech/text.',
